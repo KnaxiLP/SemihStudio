@@ -6,7 +6,10 @@
   --muted: #9aa3b2;
   --accent: #7c5cff;
   --accent-2: #22b8f0;
+  --link: #a99bff;
   --danger: #ff5c7a;
+  --ok: #3ecf8e;
+  --warn: #f5b942;
   color-scheme: dark;
 }
 
@@ -17,6 +20,10 @@
     --border: #dde1ea;
     --text: #151821;
     --muted: #5d6677;
+    --link: #5a3df0;
+    --danger: #d6264a;
+    --ok: #17915a;
+    --warn: #a86b00;
     color-scheme: light;
   }
 }
@@ -41,6 +48,17 @@ body {
     env(safe-area-inset-left);
 }
 
+a {
+  color: var(--link);
+}
+
+code {
+  font-size: 0.9em;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+
 #app {
   display: flex;
   flex-direction: column;
@@ -50,21 +68,35 @@ body {
   padding: 0 16px;
 }
 
+/* ------------------------------------------------------------------ Kopfzeile */
 .topbar {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 20px 0;
 }
 
-.topbar h1 {
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+  flex: 1;
+  min-width: 0;
+}
+
+.brand h1 {
   font-size: 1.4rem;
   margin: 0;
-  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .logo {
   border-radius: 10px;
+  flex: none;
 }
 
 .badge {
@@ -77,6 +109,13 @@ body {
   white-space: nowrap;
 }
 
+@media (max-width: 420px) {
+  .badge {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ Inhalt */
 .content {
   flex: 1;
   display: grid;
@@ -92,6 +131,12 @@ body {
   padding: 20px;
 }
 
+.card.narrow {
+  width: 100%;
+  max-width: 480px;
+  justify-self: center;
+}
+
 .card h2 {
   margin: 0 0 8px;
   font-size: 1.15rem;
@@ -103,6 +148,10 @@ body {
   font-size: 0.8rem;
 }
 
+.card p {
+  margin: 8px 0;
+}
+
 .hero p {
   margin: 0;
   color: var(--muted);
@@ -112,14 +161,93 @@ body {
   color: var(--text);
 }
 
-.note-form {
-  display: flex;
-  gap: 8px;
-  margin: 12px 0;
+.notice-card {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
 }
 
-.note-form input {
-  flex: 1;
+.danger-zone {
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* ------------------------------------------------------------------ Buttons */
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.btn.primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn.primary:hover {
+  filter: brightness(1.1);
+}
+
+.btn.danger {
+  border-color: transparent;
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn.small {
+  padding: 6px 12px;
+  font-size: 0.9rem;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.btn:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ Formulare */
+input[type='text'],
+input[type='email'],
+input[type='password'],
+textarea {
+  width: 100%;
   min-width: 0;
   padding: 10px 12px;
   border-radius: 10px;
@@ -129,27 +257,80 @@ body {
   font: inherit;
 }
 
-.note-form input:focus {
+textarea {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.8rem;
+  resize: vertical;
+}
+
+input:focus,
+textarea:focus {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
-button {
-  font: inherit;
-  cursor: pointer;
+.stack {
+  display: grid;
+  gap: 14px;
+  margin: 12px 0;
 }
 
-.note-form button {
-  padding: 10px 16px;
-  border: 0;
-  border-radius: 10px;
-  color: #fff;
-  background: var(--accent);
+.stack label {
+  display: grid;
+  gap: 6px;
   font-weight: 600;
 }
 
-.note-form button:hover {
-  filter: brightness(1.1);
+.stack label small {
+  font-weight: 400;
+}
+
+.stack label.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 400;
+}
+
+.check input {
+  margin-top: 4px;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.form-error {
+  color: var(--danger);
+  font-weight: 600;
+  margin: 0;
+}
+
+.notice {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.notice.warn {
+  border-color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+}
+
+.notice.success {
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+}
+
+/* ------------------------------------------------------------------ Notizen */
+.note-form {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.note-form input {
+  flex: 1;
 }
 
 .notes {
@@ -192,9 +373,159 @@ button {
   margin: 4px 0 0;
 }
 
+/* ------------------------------------------------------------------ Konto */
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 12px 0;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .facts dd {
+    margin-bottom: 6px;
+  }
+}
+
+.tag {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 999px;
+  margin-left: 4px;
+}
+
+.tag.ok {
+  color: var(--ok);
+  border: 1px solid var(--ok);
+}
+
+.tag.warn {
+  color: var(--warn);
+  border: 1px solid var(--warn);
+}
+
+.export-box {
+  margin-top: 12px;
+}
+
+/* ------------------------------------------------------------------ Rechtstexte */
+.legal h2 {
+  font-size: 1.4rem;
+  margin: 0 0 12px;
+}
+
+.legal h3 {
+  font-size: 1.02rem;
+  margin: 22px 0 6px;
+}
+
+.legal ul {
+  padding-left: 22px;
+  margin: 6px 0;
+}
+
+.legal li {
+  margin: 4px 0;
+}
+
+.legal p,
+.legal li {
+  overflow-wrap: anywhere;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 8px;
+}
+
+.legal-dialog {
+  width: min(720px, calc(100vw - 24px));
+  max-height: calc(100vh - 48px);
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.legal-dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.dialog-actions {
+  position: sticky;
+  bottom: -20px;
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 0 0;
+  margin-top: 12px;
+  background: var(--surface);
+}
+
+/* ------------------------------------------------------------------ Meldungen */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translate(-50%, 20px);
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+  z-index: 100;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.toast[data-type='success'] {
+  border-color: var(--ok);
+}
+
+.toast[data-type='error'] {
+  border-color: var(--danger);
+}
+
+/* ------------------------------------------------------------------ Fußzeile */
 .footer {
   text-align: center;
   color: var(--muted);
   font-size: 0.8rem;
   padding: 24px 0;
+}
+
+.footer nav {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-bottom: 6px;
+}
+
+.footer a {
+  color: var(--muted);
 }

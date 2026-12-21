@@ -34,6 +34,19 @@ jobs:
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - name: Rechtstexte prüfen
+        run: |
+          if grep -qE "'\[[^]]+\]" src/legal/operator.js; then
+            echo "::warning file=src/legal/operator.js::Betreiberangaben (Impressum/Datenschutz) sind noch nicht ausgefüllt – siehe RECHTLICHES.md"
+          fi
+          # Version der Rechtstexte muss in App und Server gleich sein, sonst lehnt der Server Registrierungen ab
+          APP_VERSION=$(grep -oP "LEGAL_VERSION = '\K[^']+" src/legal/operator.js)
+          SERVER_VERSION=$(grep -oP 'TERMS_VERSION: "\K[^"]+' server/pb_hooks/semih_config.js)
+          if [ "$APP_VERSION" != "$SERVER_VERSION" ]; then
+            echo "::error::LEGAL_VERSION ($APP_VERSION) in src/legal/operator.js und TERMS_VERSION ($SERVER_VERSION) in server/pb_hooks/semih_config.js müssen gleich sein"
+            exit 1
+          fi
+          echo "Version der Rechtstexte: $APP_VERSION"
       - run: npm run build
       - uses: actions/upload-pages-artifact@v4
         with:

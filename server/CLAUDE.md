@@ -1,0 +1,230 @@
+# SemihStudio-Server – Anleitung für Claude (Raspberry Pi + Cloudflare Tunnel)
+
+Du (Claude) läufst auf dem Raspberry Pi des Betreibers. Deine Aufgabe: den SemihStudio-Server
+einrichten, aktualisieren oder reparieren. Der Betreiber ist kein Profi – erkläre kurz und auf Deutsch,
+was du tust, und frag nach, bevor du etwas an bestehenden Diensten änderst.
+
+## Was ist das?
+
+```
+App (Website / Android / Windows)
+        │  HTTPS
+        ▼
+Cloudflare  ──►  cloudflared (Tunnel, läuft schon auf dem Pi)
+                        │  http://127.0.0.1:8090
+                        ▼
+                 PocketBase  (Dienst "semihstudio", /opt/semihstudio)
+                 ├─ pb_data/        Datenbank, Uploads, Backups  (NIE löschen!)
+                 ├─ pb_hooks/       Server-Logik      (Kopie aus diesem Ordner)
+                 └─ pb_migrations/  Datenbank-Schema  (Kopie aus diesem Ordner)
+```
+
+- **PocketBase** stellt Konten, Datenbank und API bereit. Version steht in `POCKETBASE_VERSION`.
+- Der Server hört **nur auf 127.0.0.1** – von außen ist er ausschließlich über den Cloudflare Tunnel erreichbar.
+- **Admin-Zugang nur lokal:** Über den Tunnel sind Admin-Oberfläche (`/_/`) und Admin-Login gesperrt
+  (Hook in `pb_hooks/semihstudio.pb.js` + Einstellung `superuserIPs`). Das ist Absicht – nicht „reparieren“.
+- Dateien in diesem Ordner: `scripts/install.sh` (installieren/aktualisieren), `semihstudio.service`
+  (systemd), `pb_hooks/`, `pb_migrations/`.
+
+## Regeln für dich
+
+1. **Bestehende Dienste nicht kaputt machen.** Der Cloudflare Tunnel wird evtl. schon für andere Seiten genutzt.
+   Vor jeder Änderung an der cloudflared-Konfiguration eine Sicherungskopie anlegen und die Änderung zeigen.
+2. **Keine Ports im Router öffnen**, PocketBase nie an `0.0.0.0` binden, keine Firewall-Regeln lockern.
+3. **Keine Geheimnisse in den Chat schreiben** (Passwörter, SMTP-Schlüssel, Tunnel-Token).
+   Erzeugte Passwörter in eine Datei mit `chmod 600` schreiben und dem Betreiber nur den Pfad nennen.
+   SMTP-Zugangsdaten trägt der Betreiber selbst im Admin-Bereich ein.
+4. **`/opt/semihstudio/pb_data` niemals löschen oder überschreiben** – dort liegen alle Nutzerdaten.
+5. Bei Fehlern zuerst die Logs lesen: `journalctl -u semihstudio -n 100 --no-pager`.
+
+---
+
+## Ersteinrichtung
+
+### Schritt 0 – Voraussetzungen prüfen
+
+```bash
+uname -m                                   # aarch64 (64-Bit) ideal, armv7l geht auch
+cat /etc/os-release | head -3
+systemctl status cloudflared --no-pager    # Tunnel muss laufen
+git --version
+```
+
+Frag den Betreiber:
+- **Unter welcher Adresse soll der Server erreichbar sein?** Vorschlag: `api.<seine-domain>`
+  (die Domain muss bei Cloudflare liegen, über die auch der Tunnel läuft).
+- Läuft auf dem Pi schon etwas auf Port 8090? (`ss -ltnp | grep 8090`) – falls ja, anderen Port nehmen.
+
+### Schritt 1 – Code holen bzw. aktualisieren
+
+Falls das Repo noch nicht auf dem Pi ist:
+```bash
+git clone https://github.com/KnaxiLP/SemihStudio.git ~/SemihStudio
+```
+Sonst: `cd ~/SemihStudio && git pull`
+
+### Schritt 2 – Server installieren
+
+```bash
+cd ~/SemihStudio
+sudo ./server/scripts/install.sh
+# anderer Port:  sudo PORT=8095 ./server/scripts/install.sh
+```
+
+Das Skript lädt PocketBase (mit Prüfsummen-Kontrolle), legt den Systembenutzer `semihstudio` an,
+kopiert Hooks/Migrationen nach `/opt/semihstudio`, richtet den Dienst ein, startet ihn und prüft
+`http://127.0.0.1:8090/api/health`. Es ist idempotent (darf mehrfach laufen).
+
+### Schritt 3 – Admin-Konto anlegen (nur beim ersten Mal)
+
+E-Mail-Adresse beim Betreiber erfragen. Passwort zufällig erzeugen und **nicht** im Chat anzeigen:
+
+```bash
+ADMIN_EMAIL="admin@beispiel.de"   # vom Betreiber
+ADMIN_PW="$(openssl rand -base64 24)"
+umask 077; printf 'SemihStudio Admin\nE-Mail: %s\nPasswort: %s\n' "$ADMIN_EMAIL" "$ADMIN_PW" > ~/semihstudio-admin.txt
+sudo -u semihstudio /opt/semihstudio/pocketbase superuser upsert "$ADMIN_EMAIL" "$ADMIN_PW" --dir=/opt/semihstudio/pb_data
+unset ADMIN_PW
+```
+
+Sag dem Betreiber: Zugangsdaten stehen in `~/semihstudio-admin.txt` → in den Passwort-Manager übernehmen,
+dann die Datei löschen (`shred -u ~/semihstudio-admin.txt`).
+
+### Schritt 4 – Cloudflare Tunnel: öffentliche Adresse einrichten
+
+Finde heraus, wie der Tunnel verwaltet wird:
+
+```bash
+systemctl cat cloudflared | grep -i ExecStart
+ls -l /etc/cloudflared/ ~/.cloudflared/ 2>/dev/null
+```
+
+**A) `ExecStart` enthält `--token` → Tunnel wird im Cloudflare-Dashboard verwaltet.**
+Das kann nur der Betreiber im Browser machen. Erkläre ihm:
+1. dash.cloudflare.com → **Zero Trust** → **Networks** → **Tunnels** → seinen Tunnel → **Bearbeiten**
+2. Reiter **Public Hostname** (bzw. „Published application routes“) → **Hinzufügen**
+3. Subdomain `api`, Domain wählen, Pfad leer lassen
+4. Service: Typ **HTTP**, URL `127.0.0.1:8090`
+5. Speichern
+
+**B) Es gibt eine `config.yml` mit `ingress:` → lokal verwaltet.** Dann machst du es:
+1. Sicherung: `sudo cp /etc/cloudflared/config.yml /etc/cloudflared/config.yml.bak-$(date +%F)` (Pfad anpassen)
+2. Neue Regel **vor** der letzten Regel (`- service: http_status:404`) einfügen:
+   ```yaml
+     - hostname: api.<domain>
+       service: http://127.0.0.1:8090
+   ```
+3. DNS-Eintrag anlegen: `cloudflared tunnel route dns <tunnel-name-oder-id> api.<domain>`
+4. Prüfen: `cloudflared tunnel ingress validate` (ggf. `--config <pfad>`)
+5. `sudo systemctl restart cloudflared`
+
+**Danach testen** (kann 1–2 Minuten dauern):
+```bash
+curl -s https://api.<domain>/api/health                            # {"message":"API is healthy."...}
+curl -s -o /dev/null -w "%{http_code}\n" https://api.<domain>/_/    # muss 404 sein (Admin gesperrt)
+```
+
+Bekommt die App später Fehler, obwohl `/api/health` im Terminal geht: In Cloudflare für diese Domain
+**„Bot Fight Mode“** bzw. „Under Attack Mode“ prüfen – die blockieren App-Anfragen. Dann für
+`api.<domain>` eine Ausnahme einrichten (Security → WAF → Custom rules → Skip).
+
+### Schritt 5 – Admin-Bereich öffnen (für den Betreiber)
+
+Der Admin-Bereich ist nur lokal erreichbar. Zwei Wege:
+- Am Pi selbst (mit Desktop): Browser → `http://127.0.0.1:8090/_/`
+- Vom PC aus per SSH-Weiterleitung:
+  ```bash
+  ssh -L 8090:127.0.0.1:8090 <benutzer>@<pi-adresse>
+  ```
+  und dann am PC `http://localhost:8090/_/` öffnen. Anmelden mit den Daten aus Schritt 3.
+
+### Schritt 6 – E-Mail-Versand (SMTP) – Pflicht
+
+Ohne E-Mail können Nutzer ihre Adresse nicht bestätigen und Passwörter nicht zurücksetzen
+(Notizen online speichern geht erst nach Bestätigung).
+
+Empfehlung: **Brevo** (EU, kostenloser Tarif). Der Betreiber:
+1. Konto bei brevo.com anlegen, Absender-E-Mail bzw. Domain bestätigen, **Auftragsverarbeitungsvertrag** abschließen
+2. Unter „SMTP & API“ einen **SMTP-Schlüssel** erzeugen
+3. Im Admin-Bereich → **Settings** → **Application**:
+   - Application name: `SemihStudio` (ist schon gesetzt)
+   - Application URL: `https://knaxilp.github.io/SemihStudio` (ist schon gesetzt – Links in E-Mails zeigen dorthin)
+4. **Settings** → **Mail settings**:
+   - Sender name `SemihStudio`, Sender address = bei Brevo bestätigte Adresse
+   - „Use SMTP mail server“ an: Host `smtp-relay.brevo.com`, Port `587`, Username + Passwort = Brevo-SMTP-Login/-Schlüssel, TLS: Auto/StartTLS
+   - Speichern → **„Send test email“** an die eigene Adresse
+5. Den Anbieter in `src/legal/operator.js` → `PROCESSORS.email` eintragen (Datenschutzerklärung!)
+
+### Schritt 7 – Backups
+
+PocketBase macht jeden Tag um 3:00 Uhr ein Backup nach `/opt/semihstudio/pb_data/backups/` und behält 7.
+Die liegen aber auf derselben SD-Karte. Richte mit dem Betreiber **eine** Kopie außerhalb ein:
+
+- **USB-Stick/Festplatte** (einfach): Stick einhängen (z. B. `/mnt/backup`), dann täglicher Timer, z. B. per
+  root-Cron `30 3 * * * rsync -a --delete /opt/semihstudio/pb_data/backups/ /mnt/backup/semihstudio/`
+- **Cloud-Speicher (S3, z. B. Cloudflare R2)**: im Admin-Bereich → Settings → Backups → „Store backups in S3“.
+  Dann den Anbieter in der Datenschutzerklärung ergänzen.
+
+Wiederherstellen geht im Admin-Bereich unter Settings → Backups → „Restore“.
+
+### Schritt 8 – System aktuell halten
+
+```bash
+sudo apt-get update && sudo apt-get install -y unattended-upgrades   # Sicherheitsupdates automatisch
+```
+
+Tipp für den Betreiber: SD-Karten gehen bei Dauerbetrieb irgendwann kaputt – eine SSD am USB-Port ist
+deutlich zuverlässiger.
+
+### Schritt 9 – App mit dem Server verbinden
+
+Die App muss die Server-Adresse kennen. Dafür im Repo:
+1. In `.env`: `VITE_API_URL=https://api.<domain>`
+2. In `package.json` die `version` erhöhen (z. B. `0.1.0` → `0.2.0`), damit ein neues Release entsteht
+3. Committen, als Pull Request auf `main` bringen → GitHub baut Website, APK und EXE neu und erstellt das Release
+
+Wenn auf diesem Pi kein Push-Zugang zu GitHub eingerichtet ist: Gib dem Betreiber einfach die Adresse
+`https://api.<domain>` – er gibt sie an die Claude-Session weiter, die die App pflegt.
+
+### Schritt 10 – Abschluss-Check
+
+- [ ] `curl https://api.<domain>/api/health` → healthy
+- [ ] `https://api.<domain>/_/` → 404
+- [ ] Test-E-Mail aus dem Admin-Bereich ist angekommen
+- [ ] Auf der Website registrieren → Bestätigungs-E-Mail kommt → Link klicken → Notiz anlegen → auf dem Handy sichtbar
+- [ ] Nächster Tag: Backup in `/opt/semihstudio/pb_data/backups/` vorhanden und kopiert
+- [ ] Checkliste in `RECHTLICHES.md` (Impressum ausfüllen usw.) mit dem Betreiber durchgehen
+
+---
+
+## Später: Server aktualisieren
+
+```bash
+cd ~/SemihStudio && git pull && sudo ./server/scripts/install.sh
+```
+
+Das Skript sichert vorher die Datenbank (`/opt/semihstudio/update-backups/`, die letzten 3), kopiert
+neue Hooks/Migrationen, aktualisiert PocketBase falls `POCKETBASE_VERSION` geändert wurde, und startet neu.
+Neue Datenbank-Migrationen laufen beim Start automatisch.
+
+## Fehlersuche
+
+| Problem | Prüfen |
+|---|---|
+| Dienst startet nicht | `journalctl -u semihstudio -n 100 --no-pager`, `systemctl status semihstudio` |
+| Port belegt | `ss -ltnp \| grep 8090` → `sudo PORT=8095 ./server/scripts/install.sh` und Tunnel-Ziel anpassen |
+| Von außen nicht erreichbar | `systemctl status cloudflared`, Hostname/Ziel im Tunnel, `curl http://127.0.0.1:8090/api/health` lokal |
+| Registrierung schlägt fehl („Bitte stimme … zu“) | `TERMS_VERSION` in `pb_hooks/semih_config.js` muss zu `LEGAL_VERSION` in `src/legal/operator.js` passen |
+| Keine E-Mails | Admin → Settings → Mail settings → Test-E-Mail; Logs: Admin → Logs |
+| „Zu viele Versuche“ | Absichtlicher Schutz (Rate-Limits, Admin → Settings → Rate limiting). Kurz warten. |
+| Admin-Bereich über Internet geht nicht | Absicht. Nur lokal bzw. per SSH-Weiterleitung (Schritt 5). |
+
+## Neue Daten-Arten hinzufügen
+
+Für neue Funktionen der App, die etwas online speichern sollen, gibt es zwei Wege:
+- **Einfach:** Die Collection `user_data` (Schlüssel → beliebiges JSON pro Konto). In der App:
+  `saveData('schluessel', wert)` / `loadData('schluessel')` aus `src/api.js`. Kein Server-Update nötig.
+- **Eigene Collection:** neue Migrationsdatei in `pb_migrations/` (Vorlage: `notes` in
+  `1797811200_semihstudio_init.js`, immer mit Feld `user` + Regeln `user = @request.auth.id`),
+  den Export in `pb_hooks/semihstudio.pb.js` ergänzen und die Datenschutzerklärung anpassen.
+  Danach Server aktualisieren (siehe oben).

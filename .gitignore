@@ -17,3 +17,7 @@ android/capacitor-cordova-android-plugins/build/
 .DS_Store
 Thumbs.db
 *.log
+
+# Lokale Einstellungen (z. B. Test-Server)
+.env.local
+.env.*.local

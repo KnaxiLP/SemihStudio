@@ -1,0 +1,318 @@
+// Rechtstexte: Impressum, Datenschutzerklärung, Nutzungsbedingungen.
+// Die Angaben zum Betreiber kommen aus operator.js.
+// Hinweis: Vorlagen, keine Rechtsberatung – siehe RECHTLICHES.md.
+import { esc } from '../util.js';
+import {
+  OPERATOR as O,
+  PROCESSORS,
+  SUPERVISORY_AUTHORITY,
+  LEGAL_DATE,
+  hasPlaceholders,
+} from './operator.js';
+
+const mail = () => `<a href="mailto:${esc(O.email)}">${esc(O.email)}</a>`;
+const address = () =>
+  `${esc(O.name)}<br />${esc(O.street)}<br />${esc(O.city)}<br />${esc(O.country)}`;
+
+function placeholderWarning() {
+  return hasPlaceholders()
+    ? `<p class="notice warn">⚠️ Hinweis für den Betreiber: Die Angaben in [eckigen Klammern] müssen noch
+       ausgefüllt werden (Datei <code>src/legal/operator.js</code>, siehe <code>RECHTLICHES.md</code>).</p>`
+    : '';
+}
+
+// --------------------------------------------------------------------------- Impressum
+export function impressumHtml() {
+  return `
+    <h2>Impressum</h2>
+    ${placeholderWarning()}
+    <h3>Angaben gemäß § 5 DDG</h3>
+    <p>${address()}</p>
+
+    <h3>Kontakt</h3>
+    <p>
+      E-Mail: ${mail()}
+      ${O.phone ? `<br />Telefon: ${esc(O.phone)}` : ''}
+    </p>
+    ${O.vatId ? `<h3>Umsatzsteuer-ID</h3><p>Umsatzsteuer-Identifikationsnummer gemäß § 27a UStG: ${esc(O.vatId)}</p>` : ''}
+
+    <h3>Kontaktstelle nach dem Digital Services Act</h3>
+    <p>
+      Zentrale Kontaktstelle für Behörden, die EU-Kommission und Nutzer (Art. 11 und 12 DSA):
+      ${mail()}. Du kannst uns auf Deutsch oder Englisch schreiben.
+    </p>
+
+    <h3>Rechtswidrige Inhalte melden</h3>
+    <p>
+      Wenn du rechtswidrige Inhalte in SemihStudio bemerkst, schreib uns bitte an ${mail()}.
+      Gib dabei an, um welchen Inhalt es geht, wo er zu finden ist und warum er deiner Meinung nach
+      rechtswidrig ist. Wir prüfen jede Meldung zeitnah und informieren dich über unsere Entscheidung.
+    </p>
+
+    <h3>Verbraucherstreitbeilegung</h3>
+    <p>
+      Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer
+      Verbraucherschlichtungsstelle teilzunehmen.
+    </p>
+  `;
+}
+
+// --------------------------------------------------------------------------- Datenschutz
+export function datenschutzHtml() {
+  return `
+    <h2>Datenschutzerklärung</h2>
+    ${placeholderWarning()}
+    <p class="muted">Stand: ${esc(LEGAL_DATE)}</p>
+
+    <h3>1. Wer ist verantwortlich?</h3>
+    <p>Verantwortlich für die Verarbeitung deiner Daten in SemihStudio (Website, Android-App und Windows-App) ist:</p>
+    <p>${address()}<br />E-Mail: ${mail()}</p>
+
+    <h3>2. Das Wichtigste in Kürze</h3>
+    <ul>
+      <li>Du kannst SemihStudio <strong>ohne Konto</strong> nutzen. Deine Daten bleiben dann nur auf deinem Gerät.</li>
+      <li>Mit einem <strong>Konto</strong> speichern wir deine E-Mail-Adresse und deine Inhalte (z. B. Notizen) auf unserem Server, damit du sie auf allen Geräten hast.</li>
+      <li>Wir verwenden <strong>keine Werbung, kein Tracking, keine Analyse-Tools und keine Cookies</strong>. Wir verkaufen keine Daten.</li>
+      <li>Du kannst deine Daten jederzeit in der App <strong>herunterladen</strong> und dein Konto <strong>selbst löschen</strong>.</li>
+    </ul>
+
+    <h3>3. Aufruf der Website</h3>
+    <p>
+      Die Website wird über GitHub Pages bereitgestellt (GitHub, Inc., 88 Colin P. Kelly Jr. Street,
+      San Francisco, CA 94107, USA). Beim Aufruf verarbeitet GitHub technisch notwendige Daten, insbesondere
+      deine IP-Adresse, Datum und Uhrzeit sowie Informationen zu Browser und Betriebssystem, um die Seite
+      auszuliefern und vor Angriffen zu schützen. Rechtsgrundlage ist unser berechtigtes Interesse an einer
+      sicheren und zuverlässigen Bereitstellung (Art. 6 Abs. 1 lit. f DSGVO). Auch der Download der Android- und
+      Windows-App erfolgt über GitHub. Weitere Informationen:
+      <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a>.
+    </p>
+
+    <h3>4. Unser Server und Cloudflare</h3>
+    <p>
+      Konten und Online-Daten speichern wir auf einem eigenen Server des Betreibers in ${esc(O.country)}.
+      Die Verbindung zwischen der App und dem Server läuft verschlüsselt (HTTPS) über das Netzwerk von
+      Cloudflare (Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA). Cloudflare verarbeitet dabei
+      Verbindungsdaten wie deine IP-Adresse und die übertragenen Anfragen, um die Verbindung herzustellen und
+      den Server vor Angriffen zu schützen. Cloudflare handelt als unser Auftragsverarbeiter (Art. 28 DSGVO).
+      Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung deines Kontos) bzw. lit. f
+      (Sicherheit des Dienstes).
+    </p>
+
+    <h3>5. Dein Konto</h3>
+    <p>Wenn du ein Konto erstellst, verarbeiten wir:</p>
+    <ul>
+      <li>deine E-Mail-Adresse,</li>
+      <li>dein Passwort – nur verschlüsselt (als sogenannter Hash), wir können es nicht im Klartext lesen,</li>
+      <li>ob deine E-Mail-Adresse bestätigt ist,</li>
+      <li>Zeitpunkt der Registrierung und letzten Änderung,</li>
+      <li>deine Bestätigung, mindestens 16 Jahre alt zu sein, sowie Zeitpunkt und Version deiner Zustimmung zu den Nutzungsbedingungen (als Nachweis).</li>
+    </ul>
+    <p>
+      Zweck ist die Bereitstellung deines Kontos und der Online-Speicherung. Rechtsgrundlage ist die Erfüllung
+      des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Ohne diese Angaben ist kein Konto möglich; die App
+      kannst du aber weiterhin ohne Konto lokal nutzen.
+    </p>
+
+    <h3>6. Deine Inhalte</h3>
+    <p>
+      Inhalte, die du online speicherst (z. B. Notizen und App-Daten), speichern wir, damit du sie auf allen
+      deinen Geräten nutzen kannst (Art. 6 Abs. 1 lit. b DSGVO). Andere Nutzer können deine Inhalte nicht sehen.
+      Die Übertragung ist verschlüsselt; auf dem Server liegen die Inhalte jedoch nicht Ende-zu-Ende-verschlüsselt.
+      Der Betreiber hat als Administrator technisch Zugriff, sieht sich Inhalte aber nur an, wenn das zur Behebung
+      technischer Störungen, zur Prüfung einer Meldung über rechtswidrige Inhalte oder aufgrund einer
+      gesetzlichen Pflicht erforderlich ist.
+    </p>
+
+    <h3>7. E-Mails</h3>
+    <p>
+      Wir senden dir E-Mails nur, wenn sie für dein Konto nötig sind: zur Bestätigung deiner E-Mail-Adresse,
+      wenn du ein neues Passwort anforderst, und als Sicherheitswarnung bei einer Anmeldung von einem neuen
+      Gerät. Keine Werbung, kein Newsletter. Für den Versand nutzen wir als Auftragsverarbeiter:
+      ${esc(PROCESSORS.email)}. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO bzw. für die Sicherheitswarnung
+      lit. f (Schutz deines Kontos).
+    </p>
+
+    <h3>8. Server-Protokolle</h3>
+    <p>
+      Unser Server protokolliert Anfragen mit IP-Adresse, Zeitpunkt, aufgerufener Funktion, Ergebnis und
+      Browser-/App-Kennung. Das dient der Sicherheit, etwa um Passwort-Rateversuche und Missbrauch zu
+      begrenzen und Fehler zu finden (Art. 6 Abs. 1 lit. f DSGVO). Die Protokolle werden nach
+      <strong>7 Tagen</strong> automatisch gelöscht.
+    </p>
+
+    <h3>9. Speicherung auf deinem Gerät</h3>
+    <p>
+      Die App speichert im lokalen Speicher deines Browsers bzw. der App deine Anmeldung (ein Zugangs-Token)
+      und – ohne Konto – deine lokalen Notizen. Das ist für die Funktion der App unbedingt erforderlich
+      (§ 25 Abs. 2 Nr. 2 TDDDG) und erfordert keine Einwilligung. Es werden keine Cookies und keine Tracking-
+      Technologien eingesetzt. Beim Abmelden wird die Anmeldung vom Gerät entfernt.
+    </p>
+
+    <h3>10. Empfänger und Übermittlung in die USA</h3>
+    <p>
+      Deine Daten geben wir nur an die genannten Dienstleister weiter, und nur soweit es für ihren Zweck nötig
+      ist, sowie an Behörden, wenn wir gesetzlich dazu verpflichtet sind. GitHub und Cloudflare haben ihren Sitz in
+      den USA. Für die Übermittlung gelten der Angemessenheitsbeschluss der EU-Kommission zum EU-US Data
+      Privacy Framework (Art. 45 DSGVO), unter dem sich diese Anbieter zertifiziert haben, sowie ergänzend die
+      EU-Standardvertragsklauseln (Art. 46 DSGVO).
+    </p>
+
+    <h3>11. Wie lange speichern wir deine Daten?</h3>
+    <ul>
+      <li>Konto und Inhalte: bis du dein Konto löschst. Die Löschung erfolgt sofort in unserer Datenbank.</li>
+      <li>Sicherungskopien (Backups): werden täglich erstellt und nach spätestens 7 Tagen überschrieben.</li>
+      <li>Server-Protokolle: 7 Tage.</li>
+      <li>Einzelne Inhalte, die du löschst, sind sofort entfernt (in Backups ebenfalls nach spätestens 7 Tagen).</li>
+    </ul>
+
+    <h3>12. Deine Rechte</h3>
+    <p>Du hast das Recht auf:</p>
+    <ul>
+      <li>Auskunft über deine Daten (Art. 15 DSGVO),</li>
+      <li>Berichtigung unrichtiger Daten (Art. 16 DSGVO),</li>
+      <li>Löschung (Art. 17 DSGVO) – direkt in der App unter „Konto“ → „Konto löschen“,</li>
+      <li>Einschränkung der Verarbeitung (Art. 18 DSGVO),</li>
+      <li>Datenübertragbarkeit (Art. 20 DSGVO) – direkt in der App unter „Konto“ → „Meine Daten herunterladen“,</li>
+      <li><strong>Widerspruch</strong> gegen Verarbeitungen, die auf unserem berechtigten Interesse beruhen (Art. 21 DSGVO),</li>
+      <li>Beschwerde bei einer Datenschutz-Aufsichtsbehörde (Art. 77 DSGVO), z. B. bei der für uns zuständigen:
+        ${esc(SUPERVISORY_AUTHORITY)}.</li>
+    </ul>
+    <p>Schreib uns dafür einfach an ${mail()}.</p>
+
+    <h3>13. Mindestalter</h3>
+    <p>Ein Konto darfst du erst ab 16 Jahren erstellen.</p>
+
+    <h3>14. Keine automatisierten Entscheidungen</h3>
+    <p>Wir treffen keine automatisierten Entscheidungen und erstellen keine Profile über dich (Art. 22 DSGVO).</p>
+
+    <h3>15. Datensicherheit</h3>
+    <p>
+      Wir schützen deine Daten mit verschlüsselter Übertragung (HTTPS), verschlüsselt gespeicherten Passwörtern,
+      einer Begrenzung von Anmeldeversuchen, nicht öffentlich erreichbarer Server-Verwaltung und regelmäßigen
+      Sicherungskopien.
+    </p>
+
+    <h3>16. Änderungen</h3>
+    <p>
+      Wenn sich die App oder die Rechtslage ändert, passen wir diese Datenschutzerklärung an. Die jeweils aktuelle
+      Fassung findest du immer in der App und auf der Website.
+    </p>
+  `;
+}
+
+// --------------------------------------------------------------------------- Nutzungsbedingungen
+export function nutzungsbedingungenHtml() {
+  return `
+    <h2>Nutzungsbedingungen</h2>
+    ${placeholderWarning()}
+    <p class="muted">Stand: ${esc(LEGAL_DATE)}</p>
+
+    <h3>§ 1 Geltungsbereich und Anbieter</h3>
+    <p>
+      Diese Bedingungen gelten für die Nutzung von SemihStudio als Website, Android-App und Windows-App
+      (zusammen „App“) mit einem Nutzerkonto. Anbieter ist ${esc(O.name)}, ${esc(O.street)}, ${esc(O.city)}
+      (Kontakt: ${mail()}) – im Folgenden „wir“.
+    </p>
+
+    <h3>§ 2 Leistungen</h3>
+    <p>
+      (1) Die App ist kostenlos. Ohne Konto werden deine Daten nur lokal auf deinem Gerät gespeichert.
+      Mit einem Konto speichern wir deine Inhalte auf unserem Server und synchronisieren sie zwischen deinen Geräten.
+    </p>
+    <p>
+      (2) Wir betreiben den Dienst auf eigener Hardware und bemühen uns um eine möglichst gute Erreichbarkeit,
+      können aber keine ununterbrochene Verfügbarkeit garantieren, z. B. bei Wartung, Strom- oder
+      Internetausfällen.
+    </p>
+    <p>
+      (3) Wir dürfen Funktionen weiterentwickeln, ändern oder einstellen, soweit das für dich zumutbar ist.
+      Wenn wir den Online-Dienst ganz einstellen, kündigen wir das mindestens 4 Wochen vorher in der App an,
+      damit du deine Daten herunterladen kannst.
+    </p>
+
+    <h3>§ 3 Registrierung und Konto</h3>
+    <p>
+      (1) Für ein Konto musst du mindestens 16 Jahre alt sein und eine E-Mail-Adresse angeben, auf die du
+      Zugriff hast. Ein Konto ist nur für dich persönlich und nicht übertragbar.
+    </p>
+    <p>
+      (2) Halte dein Passwort geheim. Wenn du vermutest, dass jemand anderes Zugriff auf dein Konto hat,
+      ändere sofort dein Passwort und informiere uns.
+    </p>
+    <p>(3) Ein Anspruch auf Registrierung besteht nicht.</p>
+
+    <h3>§ 4 Was nicht erlaubt ist</h3>
+    <p>Bei der Nutzung der App darfst du insbesondere nicht:</p>
+    <ul>
+      <li>rechtswidrige Inhalte speichern oder verbreiten (z. B. strafbare Inhalte oder Inhalte, die Rechte Dritter wie Urheber- oder Persönlichkeitsrechte verletzen),</li>
+      <li>Schadsoftware hochladen oder den Dienst angreifen, überlasten oder Sicherheitsmaßnahmen umgehen,</li>
+      <li>den Dienst automatisiert in einem Umfang abfragen, der über die normale Nutzung der App hinausgeht,</li>
+      <li>auf Konten oder Daten anderer zugreifen oder dies versuchen.</li>
+    </ul>
+
+    <h3>§ 5 Deine Inhalte</h3>
+    <p>
+      (1) Deine Inhalte bleiben deine. Du räumst uns nur die Rechte ein, die technisch nötig sind, um sie für
+      dich zu speichern, zu übertragen und zu sichern (Backups).
+    </p>
+    <p>
+      (2) Für deine Inhalte bist du selbst verantwortlich. Wir prüfen sie nicht vorab. Erhalten wir einen
+      begründeten Hinweis auf rechtswidrige Inhalte, prüfen wir ihn und dürfen solche Inhalte sperren oder
+      entfernen. Über eine solche Maßnahme informieren wir dich mit Begründung, sofern das gesetzlich zulässig ist;
+      du kannst uns dazu jederzeit schreiben.
+    </p>
+    <p>
+      (3) Wir erstellen regelmäßig Sicherungskopien, übernehmen aber keine Garantie gegen Datenverlust.
+      Sichere wichtige Daten zusätzlich selbst – zum Beispiel über „Meine Daten herunterladen“.
+    </p>
+
+    <h3>§ 6 Haftung</h3>
+    <p>
+      (1) Da die App unentgeltlich ist, haften wir nur für Vorsatz und grobe Fahrlässigkeit.
+    </p>
+    <p>
+      (2) Diese Beschränkung gilt nicht bei Verletzung von Leben, Körper oder Gesundheit, bei arglistig
+      verschwiegenen Mängeln, bei einer übernommenen Garantie und für Ansprüche nach dem Produkthaftungsgesetz.
+    </p>
+
+    <h3>§ 7 Laufzeit und Kündigung</h3>
+    <p>
+      (1) Du kannst dein Konto jederzeit und ohne Angabe von Gründen in der App löschen. Damit endet der
+      Nutzungsvertrag, und deine Daten werden gelöscht (siehe Datenschutzerklärung).
+    </p>
+    <p>
+      (2) Wir können den Nutzungsvertrag mit einer Frist von 4 Wochen kündigen. Das Recht zur außerordentlichen
+      Kündigung aus wichtigem Grund bleibt unberührt – insbesondere bei schweren oder wiederholten Verstößen
+      gegen § 4. In diesem Fall dürfen wir das Konto auch vorübergehend sperren. Soweit zumutbar, geben wir dir
+      vor einer Löschung die Möglichkeit, deine Daten herunterzuladen.
+    </p>
+
+    <h3>§ 8 Änderungen dieser Bedingungen</h3>
+    <p>
+      Ändern sich diese Bedingungen, informieren wir dich in der App und bitten dich um deine Zustimmung.
+      Stimmst du nicht zu, gelten die bisherigen Bedingungen weiter; wir können den Vertrag dann nach § 7 Abs. 2
+      kündigen. Du kannst dein Konto jederzeit löschen.
+    </p>
+
+    <h3>§ 9 Kontakt und Meldungen</h3>
+    <p>
+      Fragen, Beschwerden und Hinweise auf rechtswidrige Inhalte schickst du bitte an ${mail()}
+      (auf Deutsch oder Englisch).
+    </p>
+
+    <h3>§ 10 Schlussbestimmungen</h3>
+    <p>
+      (1) Es gilt das Recht der Bundesrepublik Deutschland. Bist du Verbraucher, bleiben die zwingenden
+      Verbraucherschutzvorschriften des Staates, in dem du deinen gewöhnlichen Aufenthalt hast, unberührt.
+    </p>
+    <p>
+      (2) Sollte eine Bestimmung unwirksam sein, bleiben die übrigen Bestimmungen wirksam.
+    </p>
+  `;
+}
+
+export const LEGAL_PAGES = {
+  impressum: { title: 'Impressum', html: impressumHtml },
+  datenschutz: { title: 'Datenschutzerklärung', html: datenschutzHtml },
+  nutzungsbedingungen: { title: 'Nutzungsbedingungen', html: nutzungsbedingungenHtml },
+};

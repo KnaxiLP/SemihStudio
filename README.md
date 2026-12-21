@@ -12,12 +12,26 @@ Die eigentliche App ist eine normale Web-App (HTML/CSS/JavaScript in `src/`).
 Capacitor verpackt sie als Android-App, Electron als Windows-Programm.
 Gebaut wird alles automatisch von **GitHub Actions** – du brauchst dafür weder Android Studio noch einen Windows-PC.
 
+Mit **Konten und Online-Speicher**: Der Server ([PocketBase](https://pocketbase.io)) läuft auf einem
+eigenen Raspberry Pi und ist über einen Cloudflare Tunnel erreichbar. Ohne Server bzw. ohne Konto
+funktioniert die App weiterhin rein lokal.
+
 ## Projektstruktur
 
 ```
 src/                 Die App (hier entwickelst du)
-  main.js            Logik
+  main.js            Start, Kopf-/Fußzeile, Seiten
+  views/             Seiten: Start (Notizen), Anmelden/Registrieren, Konto, Rechtsseiten
+  legal/             Impressum, Datenschutz, Nutzungsbedingungen + Betreiberangaben
+  api.js             Verbindung zum Server (+ saveData/loadData für neue Funktionen)
   style.css          Design
+.env                 Server-Adresse (VITE_API_URL)
+server/              Server für Konten + Online-Speicher (Raspberry Pi)
+  CLAUDE.md          Einrichtungs-Anleitung für Claude auf dem Pi
+  pb_migrations/     Datenbank-Schema
+  pb_hooks/          Server-Logik (Zustimmung, Datenexport, Admin-Schutz)
+  scripts/install.sh Installation/Update auf dem Pi
+RECHTLICHES.md       Checkliste: was du rechtlich noch tun musst
 index.html           Einstiegsseite
 public/              Statische Dateien (Logo usw.)
 electron/            Windows-/Desktop-Hülle (Electron)
@@ -26,6 +40,42 @@ assets/              Quellbilder für Android-Icon und Splash-Screen
 build/icon.png       Icon für die Windows-EXE
 .github/workflows/   Automatischer Build für Web, Android und Windows
 ```
+
+## Server auf dem Raspberry Pi einrichten
+
+Auf dem Pi (mit installiertem [Claude Code](https://claude.com/claude-code) und laufendem Cloudflare Tunnel):
+
+```bash
+git clone https://github.com/KnaxiLP/SemihStudio.git ~/SemihStudio
+```
+
+```bash
+cd ~/SemihStudio/server && claude
+```
+
+Dann Claude schreiben:
+
+> Richte den SemihStudio-Server nach der Anleitung in CLAUDE.md ein.
+
+Claude installiert PocketBase als Systemdienst, legt das Admin-Konto an, verbindet den Cloudflare Tunnel
+und führt dich durch E-Mail-Versand und Backups. Die Anleitung steht in [`server/CLAUDE.md`](server/CLAUDE.md),
+du kannst sie auch selbst Schritt für Schritt abarbeiten.
+
+Server später aktualisieren:
+
+```bash
+cd ~/SemihStudio && git pull && sudo ./server/scripts/install.sh
+```
+
+**Sicherheit:** Der Server lauscht nur auf `127.0.0.1`, es werden keine Ports im Router geöffnet.
+Admin-Oberfläche und Admin-Login sind über das Internet gesperrt (nur lokal am Pi bzw. per SSH-Weiterleitung).
+Passwort-Raten und Spam werden durch Rate-Limits gebremst.
+
+## Rechtliches
+
+Impressum, Datenschutzerklärung und Nutzungsbedingungen sind in der App (Fußzeile) und auf der Website.
+**Bevor echte Nutzer kommen**, musst du deine Angaben eintragen und ein paar Dinge erledigen – siehe
+[`RECHTLICHES.md`](RECHTLICHES.md). Die Texte sind Vorlagen, keine Rechtsberatung.
 
 ## Wo bekomme ich APK, EXE und Website?
 
@@ -66,6 +116,9 @@ Voraussetzung: [Node.js](https://nodejs.org) **24 oder neuer**.
 npm install
 npm run dev          # Startet die App im Browser mit Live-Reload
 ```
+
+Zum Testen mit einem lokalen Server: [PocketBase](https://pocketbase.io/docs/) herunterladen und im Ordner `server/`
+`./pocketbase serve` starten, dann eine Datei `.env.local` mit `VITE_API_URL=http://127.0.0.1:8090` anlegen.
 
 Weitere Befehle:
 

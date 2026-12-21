@@ -1,112 +1,84 @@
-import { Capacitor } from '@capacitor/core';
 import './style.css';
+import { pb, currentUser, refreshAuth } from './api.js';
+import { HAS_SERVER } from './config.js';
+import { platform } from './platform.js';
+import { route, startRouter, refresh } from './router.js';
+import { renderHome } from './views/home.js';
+import {
+  renderLogin,
+  renderRegister,
+  renderForgotPassword,
+  renderConfirmVerification,
+  renderResetPassword,
+} from './views/auth.js';
+import { renderAccount } from './views/account.js';
+import { renderLegalPage } from './views/legal.js';
 
-// Erkennt, ob die App als Website, Android-App oder Windows-App läuft.
-function detectPlatform() {
-  if (window.desktop?.isDesktop) {
-    return window.desktop.platform === 'win32'
-      ? { id: 'windows', label: 'Windows-App' }
-      : { id: 'desktop', label: 'Desktop-App' };
-  }
-  if (Capacitor.isNativePlatform()) {
-    return Capacitor.getPlatform() === 'android'
-      ? { id: 'android', label: 'Android-App' }
-      : { id: Capacitor.getPlatform(), label: 'Mobile App' };
-  }
-  return { id: 'web', label: 'Website' };
-}
-
-const platform = detectPlatform();
 document.documentElement.dataset.platform = platform.id;
 
 const app = document.querySelector('#app');
 app.innerHTML = `
   <header class="topbar">
-    <img class="logo" src="./icon.svg" alt="" width="36" height="36" />
-    <h1>SemihStudio</h1>
+    <a class="brand" href="#/">
+      <img class="logo" src="./icon.svg" alt="" width="36" height="36" />
+      <h1>SemihStudio</h1>
+    </a>
     <span class="badge" title="Aktuelle Plattform">${platform.label}</span>
+    <nav class="account-nav"></nav>
   </header>
 
-  <main class="content">
-    <section class="card hero">
-      <h2>Willkommen 👋</h2>
-      <p>
-        Eine Codebasis – drei Plattformen: <strong>Website</strong>,
-        <strong>Android (APK)</strong> und <strong>Windows (EXE)</strong>.
-        Alles, was du hier änderst, landet automatisch in allen drei Versionen.
-      </p>
-    </section>
+  <main id="view" class="content"></main>
 
-    <section class="card">
-      <h2>Notizen <small>(Demo – wird lokal gespeichert)</small></h2>
-      <form class="note-form">
-        <input name="note" type="text" placeholder="Neue Notiz…" autocomplete="off" maxlength="200" required />
-        <button type="submit">Hinzufügen</button>
-      </form>
-      <ul class="notes"></ul>
-      <p class="empty">Noch keine Notizen.</p>
-    </section>
-  </main>
-
-  <footer class="footer">v${__APP_VERSION__}</footer>
+  <footer class="footer">
+    <nav>
+      <a href="#/impressum">Impressum</a>
+      <a href="#/datenschutz">Datenschutz</a>
+      <a href="#/nutzungsbedingungen">Nutzungsbedingungen</a>
+    </nav>
+    <div>v${__APP_VERSION__}</div>
+  </footer>
 `;
 
-// --- Kleine Notizen-Demo (localStorage funktioniert in Web, Android und Windows) ---
-const STORAGE_KEY = 'semihstudio.notes';
-const form = app.querySelector('.note-form');
-const list = app.querySelector('.notes');
-const empty = app.querySelector('.empty');
-
-function loadNotes() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? [];
-  } catch {
-    return [];
+// Anmelde-Button bzw. Konto-Button oben rechts
+const nav = app.querySelector('.account-nav');
+function updateNav() {
+  if (!HAS_SERVER) {
+    nav.innerHTML = '';
+    return;
   }
+  nav.innerHTML = currentUser()
+    ? '<a class="btn small" href="#/konto">Konto</a>'
+    : '<a class="btn small primary" href="#/login">Anmelden</a>';
+}
+updateNav();
+pb?.authStore.onChange(updateNav);
+
+// Seiten
+route('/', renderHome);
+route('/impressum', (outlet) => renderLegalPage(outlet, 'impressum'));
+route('/datenschutz', (outlet) => renderLegalPage(outlet, 'datenschutz'));
+route('/nutzungsbedingungen', (outlet) => renderLegalPage(outlet, 'nutzungsbedingungen'));
+
+if (HAS_SERVER) {
+  route('/login', renderLogin);
+  route('/registrieren', renderRegister);
+  route('/passwort-vergessen', renderForgotPassword);
+  route('/email-bestaetigen/:token', renderConfirmVerification);
+  route('/passwort-neu/:token', renderResetPassword);
+  route('/konto', renderAccount);
 }
 
-function saveNotes(notes) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
-  } catch {
-    /* Speicher nicht verfügbar – Notizen bleiben nur bis zum Neuladen */
-  }
+startRouter(document.querySelector('#view'));
+
+// Anmeldung im Hintergrund auffrischen (z. B. „E-Mail bestätigt“ auf einem anderen Gerät).
+// Die App wartet nicht darauf – sie startet auch, wenn der Server gerade nicht erreichbar ist.
+if (currentUser()) {
+  const snapshot = () => {
+    const u = currentUser();
+    return JSON.stringify([u?.id, u?.verified, u?.terms_version]);
+  };
+  const before = snapshot();
+  refreshAuth().then(() => {
+    if (snapshot() !== before) refresh();
+  });
 }
-
-let notes = loadNotes();
-
-function render() {
-  list.replaceChildren(
-    ...notes.map((text, index) => {
-      const li = document.createElement('li');
-      const span = document.createElement('span');
-      span.textContent = text;
-      const del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'delete';
-      del.setAttribute('aria-label', 'Notiz löschen');
-      del.textContent = '✕';
-      del.addEventListener('click', () => {
-        notes.splice(index, 1);
-        saveNotes(notes);
-        render();
-      });
-      li.append(span, del);
-      return li;
-    }),
-  );
-  empty.hidden = notes.length > 0;
-}
-
-form.addEventListener('submit', (event) => {
-  event.preventDefault();
-  const input = form.elements.note;
-  const text = input.value.trim();
-  if (!text) return;
-  notes.unshift(text);
-  saveNotes(notes);
-  input.value = '';
-  render();
-});
-
-render();

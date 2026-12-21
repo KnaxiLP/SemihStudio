@@ -1,0 +1,109 @@
+# SemihStudio
+
+Eine App – drei Plattformen, **eine** Codebasis:
+
+| Plattform | Ergebnis | Technik |
+|---|---|---|
+| 🌐 Web | Website auf GitHub Pages | [Vite](https://vite.dev) |
+| 🤖 Android | `.apk` | [Capacitor](https://capacitorjs.com) |
+| 🪟 Windows | `.exe` (Installer + Portable) | [Electron](https://www.electronjs.org) + electron-builder |
+
+Die eigentliche App ist eine normale Web-App (HTML/CSS/JavaScript in `src/`).
+Capacitor verpackt sie als Android-App, Electron als Windows-Programm.
+Gebaut wird alles automatisch von **GitHub Actions** – du brauchst dafür weder Android Studio noch einen Windows-PC.
+
+## Projektstruktur
+
+```
+src/                 Die App (hier entwickelst du)
+  main.js            Logik
+  style.css          Design
+index.html           Einstiegsseite
+public/              Statische Dateien (Logo usw.)
+electron/            Windows-/Desktop-Hülle (Electron)
+android/             Android-Projekt (Capacitor)
+assets/              Quellbilder für Android-Icon und Splash-Screen
+build/icon.png       Icon für die Windows-EXE
+.github/workflows/   Automatischer Build für Web, Android und Windows
+```
+
+## Wo bekomme ich APK, EXE und Website?
+
+Bei **jedem Push** baut GitHub Actions alle drei Versionen:
+
+1. Auf GitHub im Repo auf **Actions** gehen und den neuesten Lauf von „Build – Web, Android & Windows“ öffnen.
+2. Unten unter **Artifacts** liegen:
+   - `android-apk` → enthält die `.apk`
+   - `windows-exe` → enthält `SemihStudio-Setup-x.y.z.exe` (Installer) und `SemihStudio-x.y.z-portable.exe` (ohne Installation)
+
+### Website (GitHub Pages) – einmalig einrichten
+
+1. Im Repo: **Settings → Pages → Build and deployment → Source: „GitHub Actions“** auswählen.
+2. Danach wird bei jedem Push auf `main` die Website automatisch veröffentlicht unter:
+   **https://knaxilp.github.io/SemihStudio/**
+
+### Offizielle Version veröffentlichen (Release)
+
+1. In `package.json` die `version` erhöhen (z. B. `0.1.0` → `0.2.0`). Die Android-Version wird automatisch daraus übernommen.
+2. Committen und einen Tag pushen:
+   ```bash
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```
+3. GitHub erstellt dann unter **Releases** automatisch einen Eintrag mit APK und EXE zum Herunterladen.
+
+## Lokal entwickeln
+
+Voraussetzung: [Node.js](https://nodejs.org) **24 oder neuer**.
+
+```bash
+npm install
+npm run dev          # Startet die App im Browser mit Live-Reload
+```
+
+Weitere Befehle:
+
+| Befehl | Was passiert |
+|---|---|
+| `npm run build` | Baut die Website nach `dist/` |
+| `npm run desktop` | Startet die App als Desktop-Fenster (Electron) |
+| `npm run dist:win` | Baut die Windows-EXE nach `release/` (am besten auf Windows ausführen) |
+| `npm run android:sync` | Baut die Web-App und kopiert sie ins Android-Projekt |
+| `npm run android:open` | Öffnet das Android-Projekt in Android Studio |
+
+## Wichtige Hinweise
+
+**Windows – „Der Computer wurde durch Windows geschützt“:**
+Die EXE ist nicht digital signiert (ein Zertifikat kostet Geld). Beim ersten Start auf
+**„Weitere Informationen“ → „Trotzdem ausführen“** klicken.
+
+**Android – Installation:**
+Die APK auf das Handy laden, öffnen und „Installation aus unbekannten Quellen“ für den Browser/Dateimanager erlauben.
+
+**Android – Updates ohne Neuinstallation (empfohlen):**
+Ohne eigenen Schlüssel baut GitHub eine *Debug-APK*, die bei jedem Build anders signiert ist.
+Dann muss man vor einem Update die alte App deinstallieren. Mit einem eigenen Schlüssel
+(einmalig erstellen, **gut aufheben und nie veröffentlichen**) ist jede APK gleich signiert:
+
+```bash
+keytool -genkeypair -v -keystore semihstudio.keystore -alias semihstudio -keyalg RSA -keysize 2048 -validity 10000
+```
+
+```bash
+base64 -w0 semihstudio.keystore
+```
+
+Dann im Repo unter **Settings → Secrets and variables → Actions** diese vier Secrets anlegen:
+
+| Secret | Inhalt |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | Ausgabe des `base64`-Befehls |
+| `ANDROID_KEYSTORE_PASSWORD` | Passwort des Keystores |
+| `ANDROID_KEY_ALIAS` | `semihstudio` |
+| `ANDROID_KEY_PASSWORD` | Passwort des Schlüssels |
+
+Ab dann baut GitHub automatisch eine signierte Release-APK.
+
+## Lizenz
+
+MIT – siehe [LICENSE](LICENSE).

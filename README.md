@@ -45,13 +45,18 @@ Für einen Build per Knopfdruck: **Actions → „Build – Web, Android & Windo
 
 ### Offizielle Version veröffentlichen (Release)
 
+Releases entstehen automatisch: Sobald auf `main` eine Versionsnummer steht, für die es noch kein
+Release gibt, erstellt GitHub eins mit APK und EXE (ohne Login herunterladbar, kein Ablaufdatum).
+
 1. In `package.json` die `version` erhöhen (z. B. `0.1.0` → `0.2.0`). Die Android-Version wird automatisch daraus übernommen.
-2. Committen und einen Tag pushen:
-   ```bash
-   git tag v0.2.0
-   git push origin v0.2.0
-   ```
-3. GitHub erstellt dann unter **Releases** automatisch einen Eintrag mit APK und EXE zum Herunterladen.
+2. Auf `main` bringen (Pull Request mergen) → unter **Releases** erscheint `v0.2.0`.
+
+Feste Download-Links, die immer auf die neueste Version zeigen:
+
+- Alle Downloads: https://github.com/KnaxiLP/SemihStudio/releases/latest
+- Android-APK direkt: https://github.com/KnaxiLP/SemihStudio/releases/latest/download/SemihStudio.apk
+
+Alternativ geht auch ein Tag (`git tag v0.2.0` und `git push origin v0.2.0`).
 
 ## Lokal entwickeln
 
@@ -93,7 +98,7 @@ Das Passwort selbst steht nur als GitHub-Secret bereit:
 - **Das Passwort gut aufheben** (z. B. im Passwort-Manager). Ohne Passwort ist der Schlüssel
   unbrauchbar, und alle müssten die App einmal neu installieren.
 - Fehlt das Secret, baut GitHub nur eine *Debug-APK*. Die ist bei jedem Build anders signiert,
-  dann ist vor jedem Update eine Neuinstallation nötig. Ein Release (Tag `v*`) bricht in dem Fall ab.
+  dann ist vor jedem Update eine Neuinstallation nötig. Ein Release wird in dem Fall nicht erstellt.
 - Wer vorher schon eine Debug-APK installiert hatte, muss **einmalig** deinstallieren und neu
   installieren. Danach klappen alle Updates direkt.
 - Die Versionsnummer in `package.json` darf nie kleiner werden, Android blockiert sonst das Update.

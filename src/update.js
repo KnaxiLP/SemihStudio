@@ -8,7 +8,7 @@
 // Website:             ist immer automatisch aktuell.
 import { registerPlugin } from '@capacitor/core';
 import { platform } from './platform.js';
-import { esc } from './util.js';
+import { esc, toast } from './util.js';
 
 export const RELEASES_API = 'https://api.github.com/repos/KnaxiLP/SemihStudio/releases/latest';
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
@@ -108,8 +108,8 @@ export function startAndroidUpdates(banner, { appUpdate, current, fetchRelease =
       case 'installing':
         return show(
           banner,
-          `<p>Tippe im Android-Fenster auf <strong>„Aktualisieren“</strong>. Danach startet SemihStudio
-             in Version ${v}.</p>
+          `<p>Tippe im Android-Fenster auf <strong>„Aktualisieren“</strong> und danach auf
+             <strong>„Öffnen“</strong> – dann läuft SemihStudio in Version ${v}.</p>
            <div class="actions">${button('install', 'Fenster nochmal öffnen')}${button('later', 'Später')}</div>`,
           { install, later: dismiss },
         );
@@ -250,8 +250,27 @@ export async function startDesktopUpdates(banner, { updates, current, fetchRelea
 
 // ------------------------------------------------------------------ Start
 
+const LAST_VERSION_KEY = 'semihstudio.lastVersion';
+
+/** Nach einem Update einmal kurz bestätigen: „Aktualisiert auf Version …“. */
+export function announceUpdate(current, storage = localStorage) {
+  try {
+    const last = storage.getItem(LAST_VERSION_KEY);
+    storage.setItem(LAST_VERSION_KEY, current);
+    if (last && isNewer(current, last)) {
+      toast(`SemihStudio wurde auf Version ${current} aktualisiert.`, 'success');
+      return true;
+    }
+  } catch {
+    /* Speicher nicht verfügbar – dann eben ohne Hinweis */
+  }
+  return false;
+}
+
 export function startUpdates(banner) {
   const current = __APP_VERSION__;
+  // Nur in den Apps – die Website aktualisiert sich ohnehin bei jedem Aufruf
+  if (platform.id === 'android' || window.desktop?.updates) announceUpdate(current);
   if (platform.id === 'android') {
     startAndroidUpdates(banner, { appUpdate: registerPlugin('AppUpdate'), current });
   } else if (window.desktop?.updates) {

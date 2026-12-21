@@ -3,7 +3,8 @@
 // SemihStudio – Server-Logik
 //
 // 0. Admin-Bereich über das Internet (Cloudflare Tunnel) unsichtbar machen.
-// 1. Registrierung nur mit Zustimmung zu Nutzungsbedingungen + Datenschutz und Alter 16+.
+// 1. Registrierung nur mit Zustimmung zu Nutzungsbedingungen + Datenschutz und Alter 16+,
+//    im privaten Modus zusätzlich nur mit Einladungscode.
 //    Der Zeitpunkt der Zustimmung wird vom Server gesetzt (nachweisbar, nicht fälschbar).
 // 2. Diese Nachweis-Felder kann man später nicht selbst verändern.
 // 3. Datenexport (DSGVO Art. 15 + 20): GET /api/semih/export liefert alle eigenen Daten als JSON.
@@ -30,6 +31,26 @@ routerUse((e) => {
 onRecordCreateRequest((e) => {
   if (!e.hasSuperuserAuth()) {
     const cfg = require(`${__hooks}/semih_config.js`);
+
+    // Privater Modus: Konten nur für Eingeladene. Der Code kommt aus der Umgebungsvariable
+    // SEMIH_INVITE_CODE (Datei /etc/semihstudio/semihstudio.env) und wird nirgends gespeichert.
+    if (cfg.PRIVATE_MODE) {
+      // Groß-/Kleinschreibung, Leerzeichen und Bindestriche spielen keine Rolle
+      const normalize = (value) => String(value ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const expected = normalize($os.getenv("SEMIH_INVITE_CODE"));
+      const given = normalize(e.requestInfo().body["invite_code"]);
+
+      if (expected === "") {
+        throw new BadRequestError(
+          "Neue Konten sind gerade nicht möglich. Bitte wende dich an den Betreiber.",
+        );
+      }
+      if (!$security.equal(given, expected)) {
+        throw new BadRequestError(
+          "Der Einladungscode stimmt nicht. Bitte prüfe ihn oder frag nach dem aktuellen Code.",
+        );
+      }
+    }
 
     if (e.record.getString("terms_version") !== cfg.TERMS_VERSION) {
       throw new BadRequestError(

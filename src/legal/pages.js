@@ -1,4 +1,4 @@
-// Rechtstexte: Impressum, Datenschutzerklärung, Nutzungsbedingungen.
+// Rechtstexte: Datenschutzerklärung, Nutzungsbedingungen und (nur im öffentlichen Modus) Impressum.
 // Die Angaben zum Betreiber kommen aus operator.js.
 // Hinweis: Vorlagen, keine Rechtsberatung – siehe RECHTLICHES.md.
 import { esc } from '../util.js';
@@ -7,12 +7,18 @@ import {
   PROCESSORS,
   SUPERVISORY_AUTHORITY,
   LEGAL_DATE,
+  PRIVATE_MODE,
   hasPlaceholders,
 } from './operator.js';
 
 const mail = () => `<a href="mailto:${esc(O.email)}">${esc(O.email)}</a>`;
+// Im privaten Modus nur der Name, sonst Name mit Anschrift
 const address = () =>
-  `${esc(O.name)}<br />${esc(O.street)}<br />${esc(O.city)}<br />${esc(O.country)}`;
+  PRIVATE_MODE
+    ? esc(O.name)
+    : `${esc(O.name)}<br />${esc(O.street)}<br />${esc(O.city)}<br />${esc(O.country)}`;
+const addressInline = () =>
+  PRIVATE_MODE ? esc(O.name) : `${esc(O.name)}, ${esc(O.street)}, ${esc(O.city)}`;
 
 function placeholderWarning() {
   return hasPlaceholders()
@@ -70,6 +76,7 @@ export function datenschutzHtml() {
 
     <h3>2. Das Wichtigste in Kürze</h3>
     <ul>
+      ${PRIVATE_MODE ? '<li>SemihStudio ist ein <strong>privates, kostenloses Hobbyprojekt</strong>. Konten gibt es nur auf persönliche Einladung.</li>' : ''}
       <li>Du kannst SemihStudio <strong>ohne Konto</strong> nutzen. Deine Daten bleiben dann nur auf deinem Gerät.</li>
       <li>Mit einem <strong>Konto</strong> speichern wir deine E-Mail-Adresse und deine Inhalte (z. B. Notizen) auf unserem Server, damit du sie auf allen Geräten hast.</li>
       <li>Wir verwenden <strong>keine Werbung, kein Tracking, keine Analyse-Tools und keine Cookies</strong>. Wir verkaufen keine Daten.</li>
@@ -89,7 +96,7 @@ export function datenschutzHtml() {
 
     <h3>4. Unser Server und Cloudflare</h3>
     <p>
-      Konten und Online-Daten speichern wir auf einem eigenen Server des Betreibers in ${esc(O.country)}.
+      Konten und Online-Daten speichern wir auf einem eigenen Server des Betreibers in Deutschland.
       Die Verbindung zwischen der App und dem Server läuft verschlüsselt (HTTPS) über das Netzwerk von
       Cloudflare (Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA). Cloudflare verarbeitet dabei
       Verbindungsdaten wie deine IP-Adresse und die übertragenen Anfragen, um die Verbindung herzustellen und
@@ -107,6 +114,7 @@ export function datenschutzHtml() {
       <li>Zeitpunkt der Registrierung und letzten Änderung,</li>
       <li>deine Bestätigung, mindestens 16 Jahre alt zu sein, sowie Zeitpunkt und Version deiner Zustimmung zu den Nutzungsbedingungen (als Nachweis).</li>
     </ul>
+    ${PRIVATE_MODE ? '<p>Den Einladungscode prüfen wir nur bei der Registrierung; er wird nicht in deinem Konto gespeichert.</p>' : ''}
     <p>
       Zweck ist die Bereitstellung deines Kontos und der Online-Speicherung. Rechtsgrundlage ist die Erfüllung
       des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Ohne diese Angaben ist kein Konto möglich; die App
@@ -210,9 +218,13 @@ export function nutzungsbedingungenHtml() {
     <h3>§ 1 Geltungsbereich und Anbieter</h3>
     <p>
       Diese Bedingungen gelten für die Nutzung von SemihStudio als Website, Android-App und Windows-App
-      (zusammen „App“) mit einem Nutzerkonto. Anbieter ist ${esc(O.name)}, ${esc(O.street)}, ${esc(O.city)}
+      (zusammen „App“) mit einem Nutzerkonto. Anbieter ist ${addressInline()}
       (Kontakt: ${mail()}) – im Folgenden „wir“.
     </p>
+    ${PRIVATE_MODE ? `<p>
+      SemihStudio ist ein privates, nicht-kommerzielles Hobbyprojekt für einen persönlich eingeladenen
+      Personenkreis (Familie und Freunde). Es gibt keine Werbung und keine kostenpflichtigen Leistungen.
+    </p>` : ''}
 
     <h3>§ 2 Leistungen</h3>
     <p>
@@ -239,7 +251,11 @@ export function nutzungsbedingungenHtml() {
       (2) Halte dein Passwort geheim. Wenn du vermutest, dass jemand anderes Zugriff auf dein Konto hat,
       ändere sofort dein Passwort und informiere uns.
     </p>
-    <p>(3) Ein Anspruch auf Registrierung besteht nicht.</p>
+    ${PRIVATE_MODE ? `<p>
+      (3) Ein Konto kann nur mit einem Einladungscode erstellt werden, den wir persönlich weitergeben.
+      Gib den Code nicht an Dritte weiter und veröffentliche ihn nicht.
+    </p>` : ''}
+    <p>(${PRIVATE_MODE ? 4 : 3}) Ein Anspruch auf Registrierung besteht nicht.</p>
 
     <h3>§ 4 Was nicht erlaubt ist</h3>
     <p>Bei der Nutzung der App darfst du insbesondere nicht:</p>
@@ -312,7 +328,8 @@ export function nutzungsbedingungenHtml() {
 }
 
 export const LEGAL_PAGES = {
-  impressum: { title: 'Impressum', html: impressumHtml },
+  // Impressum nur im öffentlichen Modus (siehe PRIVATE_MODE in operator.js)
+  ...(PRIVATE_MODE ? {} : { impressum: { title: 'Impressum', html: impressumHtml } }),
   datenschutz: { title: 'Datenschutzerklärung', html: datenschutzHtml },
   nutzungsbedingungen: { title: 'Nutzungsbedingungen', html: nutzungsbedingungenHtml },
 };

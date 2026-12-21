@@ -1,6 +1,7 @@
 import './style.css';
 import { pb, currentUser, refreshAuth } from './api.js';
 import { HAS_SERVER } from './config.js';
+import { PRIVATE_MODE } from './legal/operator.js';
 import { platform } from './platform.js';
 import { route, startRouter, refresh } from './router.js';
 import { renderHome } from './views/home.js';
@@ -31,7 +32,7 @@ app.innerHTML = `
 
   <footer class="footer">
     <nav>
-      <a href="#/impressum">Impressum</a>
+      ${PRIVATE_MODE ? '' : '<a href="#/impressum">Impressum</a>'}
       <a href="#/datenschutz">Datenschutz</a>
       <a href="#/nutzungsbedingungen">Nutzungsbedingungen</a>
     </nav>
@@ -55,7 +56,7 @@ pb?.authStore.onChange(updateNav);
 
 // Seiten
 route('/', renderHome);
-route('/impressum', (outlet) => renderLegalPage(outlet, 'impressum'));
+if (!PRIVATE_MODE) route('/impressum', (outlet) => renderLegalPage(outlet, 'impressum'));
 route('/datenschutz', (outlet) => renderLegalPage(outlet, 'datenschutz'));
 route('/nutzungsbedingungen', (outlet) => renderLegalPage(outlet, 'nutzungsbedingungen'));
 

@@ -17,14 +17,19 @@ Cloudflare  ──►  cloudflared (Tunnel, läuft schon auf dem Pi)
                  ├─ pb_data/        Datenbank, Uploads, Backups  (NIE löschen!)
                  ├─ pb_hooks/       Server-Logik      (Kopie aus diesem Ordner)
                  └─ pb_migrations/  Datenbank-Schema  (Kopie aus diesem Ordner)
+
+/etc/semihstudio/semihstudio.env    Einladungscode (nur root, erzeugt von install.sh)
 ```
 
 - **PocketBase** stellt Konten, Datenbank und API bereit. Version steht in `POCKETBASE_VERSION`.
 - Der Server hört **nur auf 127.0.0.1** – von außen ist er ausschließlich über den Cloudflare Tunnel erreichbar.
 - **Admin-Zugang nur lokal:** Über den Tunnel sind Admin-Oberfläche (`/_/`) und Admin-Login gesperrt
   (Hook in `pb_hooks/semihstudio.pb.js` + Einstellung `superuserIPs`). Das ist Absicht – nicht „reparieren“.
+- **Privater Modus:** Neue Konten nur mit Einladungscode (`PRIVATE_MODE` in `pb_hooks/semih_config.js`).
+  So braucht der Betreiber kein Impressum – siehe `RECHTLICHES.md`. Nicht abschalten, ohne das mit dem
+  Betreiber zu klären.
 - Dateien in diesem Ordner: `scripts/install.sh` (installieren/aktualisieren), `semihstudio.service`
-  (systemd), `pb_hooks/`, `pb_migrations/`.
+  (systemd), `pb_hooks/`, `pb_migrations/`. `AUFTRAG.md` ist die Anleitung für den Betreiber.
 
 ## Regeln für dich
 
@@ -36,6 +41,9 @@ Cloudflare  ──►  cloudflared (Tunnel, läuft schon auf dem Pi)
    SMTP-Zugangsdaten trägt der Betreiber selbst im Admin-Bereich ein.
 4. **`/opt/semihstudio/pb_data` niemals löschen oder überschreiben** – dort liegen alle Nutzerdaten.
 5. Bei Fehlern zuerst die Logs lesen: `journalctl -u semihstudio -n 100 --no-pager`.
+6. **sudo:** Prüfe zu Beginn mit `sudo -n true`, ob sudo ohne Passwort geht. Wenn nicht: Gib dem Betreiber
+   jeden `sudo`-Befehl einzeln zum Ausführen in einem zweiten SSH-Fenster und lass dir die Ausgabe geben.
+   Frag nie nach seinem Passwort.
 
 ---
 
@@ -48,6 +56,7 @@ uname -m                                   # aarch64 (64-Bit) ideal, armv7l geht
 cat /etc/os-release | head -3
 systemctl status cloudflared --no-pager    # Tunnel muss laufen
 git --version
+sudo -n true && echo "sudo ok"             # sonst: sudo-Befehle macht der Betreiber selbst (Regel 6)
 ```
 
 Frag den Betreiber:
@@ -89,6 +98,30 @@ unset ADMIN_PW
 
 Sag dem Betreiber: Zugangsdaten stehen in `~/semihstudio-admin.txt` → in den Passwort-Manager übernehmen,
 dann die Datei löschen (`shred -u ~/semihstudio-admin.txt`).
+
+### Schritt 3b – Einladungscode (privater Modus)
+
+`install.sh` hat beim ersten Lauf einen zufälligen Einladungscode erzeugt und in
+`/etc/semihstudio/semihstudio.env` gespeichert (nur für root lesbar). Nur wer den Code kennt, kann ein Konto
+erstellen. Zeig ihn nicht im Chat, sondern sag dem Betreiber, wie er ihn selbst anzeigt:
+
+```bash
+sudo cat /etc/semihstudio/semihstudio.env
+```
+
+Erklär ihm: Den Code nur persönlich an Familie und Freunde geben, nicht öffentlich posten.
+
+**Neuen Code setzen** (z. B. wenn er öffentlich geworden ist – bestehende Konten funktionieren weiter):
+
+```bash
+NEW="$(tr -dc 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' < /dev/urandom | head -c 12)"
+sudo sed -i "s/^SEMIH_INVITE_CODE=.*/SEMIH_INVITE_CODE=${NEW:0:4}-${NEW:4:4}-${NEW:8:4}/" /etc/semihstudio/semihstudio.env
+unset NEW
+sudo systemctl restart semihstudio
+```
+
+Wünscht sich der Betreiber einen eigenen Code: mindestens 12 Zeichen, nur Buchstaben und Zahlen
+(Bindestriche erlaubt). Groß-/Kleinschreibung spielt keine Rolle.
 
 ### Schritt 4 – Cloudflare Tunnel: öffentliche Adresse einrichten
 
@@ -191,9 +224,10 @@ Wenn auf diesem Pi kein Push-Zugang zu GitHub eingerichtet ist: Gib dem Betreibe
 - [ ] `curl https://api.<domain>/api/health` → healthy
 - [ ] `https://api.<domain>/_/` → 404
 - [ ] Test-E-Mail aus dem Admin-Bereich ist angekommen
-- [ ] Auf der Website registrieren → Bestätigungs-E-Mail kommt → Link klicken → Notiz anlegen → auf dem Handy sichtbar
+- [ ] Auf der Website mit dem Einladungscode registrieren → Bestätigungs-E-Mail kommt → Link klicken → Notiz anlegen → auf dem Handy sichtbar
+  (erst möglich, wenn die App die Server-Adresse kennt – Schritt 9)
 - [ ] Nächster Tag: Backup in `/opt/semihstudio/pb_data/backups/` vorhanden und kopiert
-- [ ] Checkliste in `RECHTLICHES.md` (Impressum ausfüllen usw.) mit dem Betreiber durchgehen
+- [ ] Checkliste in `RECHTLICHES.md` (Name/E-Mail eintragen, privater Modus usw.) mit dem Betreiber durchgehen
 
 ---
 
@@ -214,6 +248,8 @@ Neue Datenbank-Migrationen laufen beim Start automatisch.
 | Dienst startet nicht | `journalctl -u semihstudio -n 100 --no-pager`, `systemctl status semihstudio` |
 | Port belegt | `ss -ltnp \| grep 8090` → `sudo PORT=8095 ./server/scripts/install.sh` und Tunnel-Ziel anpassen |
 | Von außen nicht erreichbar | `systemctl status cloudflared`, Hostname/Ziel im Tunnel, `curl http://127.0.0.1:8090/api/health` lokal |
+| „Neue Konten sind gerade nicht möglich“ | Datei `/etc/semihstudio/semihstudio.env` fehlt → `sudo ./server/scripts/install.sh` erneut ausführen (erzeugt einen Code). Datei da, aber `SEMIH_INVITE_CODE` leer → „Neuen Code setzen“ (Schritt 3b) |
+| „Der Einladungscode stimmt nicht“ | Code mit `sudo cat /etc/semihstudio/semihstudio.env` prüfen; nach Änderungen `sudo systemctl restart semihstudio` |
 | Registrierung schlägt fehl („Bitte stimme … zu“) | `TERMS_VERSION` in `pb_hooks/semih_config.js` muss zu `LEGAL_VERSION` in `src/legal/operator.js` passen |
 | Keine E-Mails | Admin → Settings → Mail settings → Test-E-Mail; Logs: Admin → Logs |
 | „Zu viele Versuche“ | Absichtlicher Schutz (Rate-Limits, Admin → Settings → Rate limiting). Kurz warten. |

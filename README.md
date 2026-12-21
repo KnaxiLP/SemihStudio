@@ -22,11 +22,12 @@ funktioniert die App weiterhin rein lokal.
 src/                 Die App (hier entwickelst du)
   main.js            Start, Kopf-/Fußzeile, Seiten
   views/             Seiten: Start (Notizen), Anmelden/Registrieren, Konto, Rechtsseiten
-  legal/             Impressum, Datenschutz, Nutzungsbedingungen + Betreiberangaben
+  legal/             Datenschutz, Nutzungsbedingungen, Impressum + Betreiberangaben, privater Modus
   api.js             Verbindung zum Server (+ saveData/loadData für neue Funktionen)
   style.css          Design
 .env                 Server-Adresse (VITE_API_URL)
 server/              Server für Konten + Online-Speicher (Raspberry Pi)
+  AUFTRAG.md         Deine Anleitung + fertiger Auftrag für Claude auf dem Pi
   CLAUDE.md          Einrichtungs-Anleitung für Claude auf dem Pi
   pb_migrations/     Datenbank-Schema
   pb_hooks/          Server-Logik (Zustimmung, Datenexport, Admin-Schutz)
@@ -43,23 +44,12 @@ build/icon.png       Icon für die Windows-EXE
 
 ## Server auf dem Raspberry Pi einrichten
 
-Auf dem Pi (mit installiertem [Claude Code](https://claude.com/claude-code) und laufendem Cloudflare Tunnel):
+Schritt-für-Schritt-Anleitung mit fertigem Auftrag zum Kopieren: **[`server/AUFTRAG.md`](server/AUFTRAG.md)**.
 
-```bash
-git clone https://github.com/KnaxiLP/SemihStudio.git ~/SemihStudio
-```
-
-```bash
-cd ~/SemihStudio/server && claude
-```
-
-Dann Claude schreiben:
-
-> Richte den SemihStudio-Server nach der Anleitung in CLAUDE.md ein.
-
-Claude installiert PocketBase als Systemdienst, legt das Admin-Konto an, verbindet den Cloudflare Tunnel
-und führt dich durch E-Mail-Versand und Backups. Die Anleitung steht in [`server/CLAUDE.md`](server/CLAUDE.md),
-du kannst sie auch selbst Schritt für Schritt abarbeiten.
+Kurz: Auf dem Pi (64-Bit, mind. 4 GB RAM, Cloudflare Tunnel läuft) Claude Code installieren, das Repo klonen,
+`cd ~/SemihStudio/server && claude` starten und den Auftrag aus `AUFTRAG.md` einfügen. Claude installiert
+PocketBase als Systemdienst, legt das Admin-Konto an, verbindet den Cloudflare Tunnel und führt dich durch
+E-Mail-Versand und Backups – nach der Anleitung in [`server/CLAUDE.md`](server/CLAUDE.md).
 
 Server später aktualisieren:
 
@@ -73,9 +63,12 @@ Passwort-Raten und Spam werden durch Rate-Limits gebremst.
 
 ## Rechtliches
 
-Impressum, Datenschutzerklärung und Nutzungsbedingungen sind in der App (Fußzeile) und auf der Website.
-**Bevor echte Nutzer kommen**, musst du deine Angaben eintragen und ein paar Dinge erledigen – siehe
-[`RECHTLICHES.md`](RECHTLICHES.md). Die Texte sind Vorlagen, keine Rechtsberatung.
+SemihStudio läuft im **privaten Modus**: Konten gibt es nur mit Einladungscode (für Familie und Freunde),
+kostenlos und ohne Werbung – deshalb ist **kein Impressum** nötig. Datenschutzerklärung und
+Nutzungsbedingungen sind in der App (Fußzeile) und auf der Website.
+**Bevor echte Nutzer kommen**, musst du Name und E-Mail eintragen und ein paar Dinge erledigen – siehe
+[`RECHTLICHES.md`](RECHTLICHES.md), dort steht auch, wann doch ein Impressum Pflicht wird.
+Die Texte sind Vorlagen, keine Rechtsberatung.
 
 ## Wo bekomme ich APK, EXE und Website?
 

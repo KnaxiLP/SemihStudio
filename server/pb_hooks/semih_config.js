@@ -6,4 +6,9 @@ module.exports = {
   // MUSS mit LEGAL_VERSION in src/legal/operator.js übereinstimmen.
   // Bei Änderungen an den Rechtstexten hier UND dort das Datum erhöhen.
   TERMS_VERSION: "2026-12-21",
+
+  // Privater Modus: Konten nur mit Einladungscode (für Familie und Freunde).
+  // Der Code steht auf dem Server in /etc/semihstudio/semihstudio.env (SEMIH_INVITE_CODE=...).
+  // MUSS mit PRIVATE_MODE in src/legal/operator.js übereinstimmen – siehe RECHTLICHES.md.
+  PRIVATE_MODE: true,
 };

@@ -9,6 +9,8 @@ Type=simple
 User=semihstudio
 Group=semihstudio
 WorkingDirectory=/opt/semihstudio
+# Einladungscode usw. (erzeugt von install.sh, nur für root lesbar)
+EnvironmentFile=-/etc/semihstudio/semihstudio.env
 # Nur an localhost gebunden: von außen nur über den Cloudflare Tunnel erreichbar
 ExecStart=/opt/semihstudio/pocketbase serve --http=127.0.0.1:__PORT__ --dir=/opt/semihstudio/pb_data --hooksDir=/opt/semihstudio/pb_hooks --migrationsDir=/opt/semihstudio/pb_migrations --automigrate=false --hooksWatch=false
 Restart=always

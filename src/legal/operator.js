@@ -1,15 +1,26 @@
 // ============================================================================
 //  BETREIBERANGABEN – BITTE AUSFÜLLEN (siehe RECHTLICHES.md)
-//  Diese Angaben erscheinen im Impressum, in der Datenschutzerklärung und in
-//  den Nutzungsbedingungen. Alles in [eckigen Klammern] muss ersetzt werden.
+//  Diese Angaben erscheinen in der Datenschutzerklärung, den Nutzungsbedingungen
+//  und (nur im öffentlichen Modus) im Impressum.
+//  Alles in [eckigen Klammern] muss ersetzt werden.
 // ============================================================================
+
+// Privater Modus (true): SemihStudio ist ein privates, kostenloses Hobbyprojekt. Konten gibt es nur
+// mit Einladungscode für Familie und Freunde. Dann ist KEIN Impressum nötig und keine Anschrift.
+//
+// Öffentlicher Modus (false): Jeder kann sich registrieren. Dann ist ein Impressum mit Anschrift
+// PFLICHT. Spätestens auf false stellen (und Anschrift eintragen), sobald Geld, Werbung,
+// ein Gewerbe oder offene Registrierung ins Spiel kommen – siehe RECHTLICHES.md.
+//
+// MUSS mit PRIVATE_MODE in server/pb_hooks/semih_config.js übereinstimmen.
+export const PRIVATE_MODE = true;
 
 export const OPERATOR = {
   // Vor- und Nachname (bei einem Gewerbe zusätzlich der Firmen-/Geschäftsname)
   name: '[Vor- und Nachname]',
-  // Ladungsfähige Anschrift – kein Postfach
-  street: '[Straße und Hausnummer]',
-  city: '[PLZ und Ort]',
+  // Anschrift: nur im öffentlichen Modus nötig (dann ladungsfähig, kein Postfach)
+  street: '',
+  city: '',
   country: 'Deutschland',
   // E-Mail-Adresse, unter der du schnell erreichbar bist
   email: '[E-Mail-Adresse]',
@@ -35,8 +46,9 @@ export const SUPERVISORY_AUTHORITY = '[Datenschutz-Aufsichtsbehörde deines Bund
 export const LEGAL_VERSION = '2026-12-21';
 export const LEGAL_DATE = '21. Dezember 2026';
 
-/** true, solange noch Platzhalter in [eckigen Klammern] stehen. */
+/** true, solange noch Platzhalter in [eckigen Klammern] stehen (oder im öffentlichen Modus die Anschrift fehlt). */
 export function hasPlaceholders() {
   const values = [...Object.values(OPERATOR), ...Object.values(PROCESSORS), SUPERVISORY_AUTHORITY];
-  return values.some((v) => /\[[^\]]+\]/.test(v));
+  const missingAddress = !PRIVATE_MODE && (!OPERATOR.street.trim() || !OPERATOR.city.trim());
+  return missingAddress || values.some((v) => /\[[^\]]+\]/.test(v));
 }

@@ -37,11 +37,22 @@ jobs:
       - name: Rechtstexte prüfen
         run: |
           if grep -qE "'\[[^]]+\]" src/legal/operator.js; then
-            echo "::warning file=src/legal/operator.js::Betreiberangaben (Impressum/Datenschutz) sind noch nicht ausgefüllt – siehe RECHTLICHES.md"
+            echo "::warning file=src/legal/operator.js::Betreiberangaben (Name, E-Mail usw.) sind noch nicht ausgefüllt – siehe RECHTLICHES.md"
           fi
+          # Privater Modus (Einladungscode, kein Impressum) muss in App und Server gleich eingestellt sein
+          APP_PRIVATE=$(grep -oP "PRIVATE_MODE = \K(true|false)" src/legal/operator.js || true)
+          SERVER_PRIVATE=$(grep -oP 'PRIVATE_MODE: \K(true|false)' server/pb_hooks/semih_config.js || true)
+          if [ -z "$APP_PRIVATE" ] || [ "$APP_PRIVATE" != "$SERVER_PRIVATE" ]; then
+            echo "::error::PRIVATE_MODE in src/legal/operator.js ($APP_PRIVATE) und server/pb_hooks/semih_config.js ($SERVER_PRIVATE) müssen gleich sein"
+            exit 1
+          fi
+          if [ "$APP_PRIVATE" = "false" ] && grep -qE "(street|city): ''" src/legal/operator.js; then
+            echo "::warning file=src/legal/operator.js::Öffentlicher Modus: Impressum braucht eine Anschrift (street/city) – siehe RECHTLICHES.md"
+          fi
+          echo "Privater Modus: $APP_PRIVATE"
           # Version der Rechtstexte muss in App und Server gleich sein, sonst lehnt der Server Registrierungen ab
-          APP_VERSION=$(grep -oP "LEGAL_VERSION = '\K[^']+" src/legal/operator.js)
-          SERVER_VERSION=$(grep -oP 'TERMS_VERSION: "\K[^"]+' server/pb_hooks/semih_config.js)
+          APP_VERSION=$(grep -oP "LEGAL_VERSION = '\K[^']+" src/legal/operator.js || true)
+          SERVER_VERSION=$(grep -oP 'TERMS_VERSION: "\K[^"]+' server/pb_hooks/semih_config.js || true)
           if [ "$APP_VERSION" != "$SERVER_VERSION" ]; then
             echo "::error::LEGAL_VERSION ($APP_VERSION) in src/legal/operator.js und TERMS_VERSION ($SERVER_VERSION) in server/pb_hooks/semih_config.js müssen gleich sein"
             exit 1

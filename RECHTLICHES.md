@@ -9,7 +9,8 @@ Die App enthält bereits:
 
 | Was | Wo |
 |---|---|
-| Impressum | App → Fußzeile „Impressum“ (`#/impressum`) |
+| Privater Modus: Konten nur mit Einladungscode, **kein Impressum** | `PRIVATE_MODE` (siehe unten) |
+| Impressum (nur im öffentlichen Modus) | App → Fußzeile „Impressum“ (`#/impressum`) |
 | Datenschutzerklärung | App → Fußzeile „Datenschutz“ (`#/datenschutz`) |
 | Nutzungsbedingungen | App → Fußzeile „Nutzungsbedingungen“ (`#/nutzungsbedingungen`) |
 | Zustimmung bei Registrierung (mit Zeitpunkt + Version als Nachweis) | Registrierung, gespeichert am Konto |
@@ -21,6 +22,44 @@ Die App enthält bereits:
 
 ---
 
+## 🔒 Privater Modus – warum es ohne Impressum geht
+
+SemihStudio läuft im **privaten Modus** (`PRIVATE_MODE = true` in `src/legal/operator.js` **und**
+`server/pb_hooks/semih_config.js`):
+
+- Ein Konto kann nur erstellen, wer den **Einladungscode** hat (steht auf dem Pi in
+  `/etc/semihstudio/semihstudio.env`, siehe `server/CLAUDE.md`).
+- Kostenlos, keine Werbung, keine Einnahmen.
+- Kein Impressum, keine Anschrift. Datenschutzerklärung und Nutzungsbedingungen nennen nur
+  **Name und E-Mail**.
+
+**Hintergrund:** Ein Impressum mit Anschrift verlangen § 5 DDG (für geschäftsmäßige Angebote) und
+§ 18 Medienstaatsvertrag (für alles, was nicht nur persönlichen oder familiären Zwecken dient). Ein
+kostenloses Hobbyprojekt nur für Familie und Freunde fällt unter keins von beiden. Der Einladungscode
+sorgt dafür, dass das auch so bleibt.
+
+**Damit das so bleibt:**
+
+- Den Code nur **persönlich** an Familie und Freunde geben – nicht in sozialen Netzwerken, Foren oder
+  öffentlich posten. Ist er doch rausgegangen: neuen Code setzen (siehe `server/CLAUDE.md`).
+- **Kein Geld:** keine Werbung, keine Abos, keine Verkäufe, keine Spenden für den Dienst.
+- **Nicht in App-Stores** (Google Play usw.) veröffentlichen – das ist ein öffentliches Angebot.
+- Restrisiko, ehrlich gesagt: Website und App-Downloads auf GitHub sind öffentlich sichtbar (ohne Konto
+  nur eine lokale Notiz-App). Für ein kostenloses Hobbyprojekt ist das Risiko gering, aber nicht null.
+
+**Wechsel in den öffentlichen Modus** (sobald einer der Punkte oben nicht mehr passt):
+
+1. `PRIVATE_MODE = false` in `src/legal/operator.js` **und** `PRIVATE_MODE: false` in
+   `server/pb_hooks/semih_config.js` (der Build auf GitHub prüft, dass beide gleich sind)
+2. **Ladungsfähige Anschrift** in `operator.js` eintragen (`street`, `city`) – kein Postfach.
+   Ohne Privatadresse: ein Impressum-Service mit c/o-Anschrift (ca. 3–10 € im Monat). Er muss dort
+   auch offizielle Post (Einschreiben, Gerichtspost) annehmen und dich sofort informieren.
+3. Datum der Rechtstexte erhöhen (Punkt 10), App-Version erhöhen und den Server auf dem Pi
+   aktualisieren (`server/CLAUDE.md` → „Server aktualisieren“). Dann erscheint das Impressum,
+   alle Nutzer stimmen den neuen Bedingungen zu, und die Registrierung braucht keinen Code mehr.
+
+---
+
 ## ✅ Was du noch tun musst
 
 ### 1. Betreiberangaben eintragen (Pflicht)
@@ -28,20 +67,13 @@ Die App enthält bereits:
 In [`src/legal/operator.js`](src/legal/operator.js) alles in `[eckigen Klammern]` ersetzen:
 
 - **Vor- und Nachname**
-- **Ladungsfähige Anschrift** (Straße, PLZ, Ort) – kein Postfach.
-  Wenn du deine Privatadresse nicht veröffentlichen willst: Es gibt „Impressum-Services“ bzw.
-  Geschäftsadressen-Anbieter, die eine ladungsfähige Anschrift stellen. Achte darauf, dass dort
-  Post tatsächlich angenommen und weitergeleitet wird.
-- **E-Mail-Adresse**, unter der du schnell erreichbar bist
+- **E-Mail-Adresse**, unter der du schnell erreichbar bist (gern eine eigene nur für SemihStudio)
 - **E-Mail-Versanddienst** (siehe Punkt 4)
 - **Datenschutz-Aufsichtsbehörde** deines Bundeslandes
+- Anschrift: **nur im öffentlichen Modus** (siehe oben)
 
 Solange Platzhalter drin sind, zeigen die Rechtsseiten einen gelben Warnhinweis, und der Build auf GitHub
 gibt eine Warnung aus.
-
-> **Warum Impressum?** Du hast gesagt: hauptsächlich privat, aber ein bisschen mit Einnahmen und Gewerbe.
-> Sobald eine App „geschäftsmäßig“ ist (schon Werbung oder gelegentliche Einnahmen reichen), ist ein
-> Impressum nach § 5 DDG Pflicht. Ein fehlendes Impressum ist ein beliebter Abmahngrund – deshalb lieber drin.
 
 ### 2. Volljährigkeit
 
@@ -118,6 +150,7 @@ Rechtsgrundlage, Speicherdauer, Dienstleister).
 
 Sobald es **Werbung, Abos, In-App-Käufe oder Verkäufe** gibt, kommen weitere Pflichten dazu, z. B.:
 
+- **Öffentlicher Modus mit Impressum** (siehe „Privater Modus“ oben)
 - Werbung mit Tracking → Einwilligungs-Banner (Consent) nötig
 - Bezahlfunktionen → Widerrufsbelehrung, Preisangaben, „Kündigungsbutton“ bei Abos, AGB für Käufe
 - Gewerbeanmeldung und Steuern (Finanzamt), ggf. Kleinunternehmerregelung
@@ -127,6 +160,6 @@ Sobald es **Werbung, Abos, In-App-Käufe oder Verkäufe** gibt, kommen weitere P
 
 ### 12. Später im Google Play Store
 
-Du brauchst: Link zur Datenschutzerklärung
+Nur im **öffentlichen Modus** (ein Store-Eintrag ist ein öffentliches Angebot). Du brauchst: Link zur Datenschutzerklärung
 (`https://knaxilp.github.io/SemihStudio/#/datenschutz`), das Formular „Datensicherheit“ und einen Link zum
 Löschen des Kontos (`https://knaxilp.github.io/SemihStudio/#/konto`). Die App erfüllt das bereits.

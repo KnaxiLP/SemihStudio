@@ -10,6 +10,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SERVER_DIR="$(dirname "$SCRIPT_DIR")"
 INSTALL_DIR=/opt/semihstudio
+CONFIG_DIR=/etc/semihstudio
+ENV_FILE="$CONFIG_DIR/semihstudio.env"
 SERVICE=semihstudio
 SERVICE_USER=semihstudio
 PORT="${PORT:-8090}"
@@ -96,6 +98,27 @@ for dir in pb_hooks pb_migrations; do
   chmod -R u=rwX,go=rX "$INSTALL_DIR/$dir"
 done
 
+# --------------------------------------------------------------------------- Einladungscode
+# Nur root kann die Datei lesen; systemd gibt den Code beim Start an den Dienst weiter.
+install -d -m 0700 -o root -g root "$CONFIG_DIR"
+if [ ! -f "$ENV_FILE" ]; then
+  say "Erzeuge Einladungscode für neue Konten ($ENV_FILE)"
+  CODE="$(tr -dc 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' < /dev/urandom | head -c 12 || true)"
+  [ ${#CODE} -eq 12 ] || fail "Konnte keinen Einladungscode erzeugen."
+  (
+    umask 077
+    cat > "$ENV_FILE" << EOF
+# SemihStudio – Einstellungen für den Server (nur für root lesbar)
+# Einladungscode für neue Konten (privater Modus). Ändern: Wert ersetzen, dann
+#   sudo systemctl restart semihstudio
+SEMIH_INVITE_CODE=${CODE:0:4}-${CODE:4:4}-${CODE:8:4}
+EOF
+  )
+  unset CODE
+fi
+chown root:root "$ENV_FILE"
+chmod 0600 "$ENV_FILE"
+
 # --------------------------------------------------------------------------- systemd
 say "Richte Systemdienst '$SERVICE' ein"
 sed "s/__PORT__/${PORT}/g" "$SERVER_DIR/semihstudio.service" > "/etc/systemd/system/${SERVICE}.service"
@@ -109,6 +132,8 @@ for _ in $(seq 1 30); do
   if curl -fsS "http://127.0.0.1:${PORT}/api/health" > /dev/null 2>&1; then
     say "✅ SemihStudio-Server läuft auf http://127.0.0.1:${PORT} (Version $("$INSTALL_DIR/pocketbase" --version | awk '{print $3}'))"
     cat << EOF
+
+Einladungscode für neue Konten anzeigen:  sudo cat ${ENV_FILE}
 
 Nächste Schritte (siehe server/CLAUDE.md):
   - Admin-Konto anlegen (nur beim ersten Mal)

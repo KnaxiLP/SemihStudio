@@ -1,6 +1,6 @@
 // Anmelden, Registrieren, Passwort vergessen, E-Mail bestätigen, neues Passwort festlegen.
 import { pb, currentUser, refreshAuth } from '../api.js';
-import { LEGAL_VERSION } from '../legal/operator.js';
+import { LEGAL_VERSION, PRIVATE_MODE } from '../legal/operator.js';
 import { bindLegalLinks } from './legal.js';
 import { navigate } from '../router.js';
 import { esc, toast, errorMessage, withBusy } from '../util.js';
@@ -70,7 +70,12 @@ export function renderRegister(outlet) {
   outlet.innerHTML = `
     <section class="card narrow">
       <h2>Konto erstellen</h2>
+      ${PRIVATE_MODE ? '<p class="muted">SemihStudio ist privat – für ein Konto brauchst du einen Einladungscode.</p>' : ''}
       <form class="stack" novalidate>
+        ${PRIVATE_MODE ? `<label>Einladungscode
+          <input name="invite" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                 placeholder="XXXX-XXXX-XXXX" required />
+        </label>` : ''}
         <label>E-Mail-Adresse
           <input name="email" type="email" autocomplete="email" required />
         </label>
@@ -107,6 +112,8 @@ export function renderRegister(outlet) {
     const email = f.email.value.trim();
     const password = f.password.value;
 
+    const invite = PRIVATE_MODE ? f.invite.value.trim() : '';
+    if (PRIVATE_MODE && !invite) return showError(form, 'Bitte gib deinen Einladungscode ein.');
     if (!email) return showError(form, 'Bitte gib deine E-Mail-Adresse ein.');
     if (password.length < 10) return showError(form, 'Das Passwort muss mindestens 10 Zeichen lang sein.');
     if (password !== f.passwordConfirm.value) return showError(form, 'Die beiden Passwörter stimmen nicht überein.');
@@ -121,6 +128,8 @@ export function renderRegister(outlet) {
           passwordConfirm: f.passwordConfirm.value,
           terms_version: LEGAL_VERSION,
           age_confirmed: true,
+          // wird nur vom Server geprüft, nicht gespeichert
+          ...(PRIVATE_MODE ? { invite_code: invite } : {}),
         });
       } catch (err) {
         return showError(form, errorMessage(err, 'Das Konto konnte nicht erstellt werden.'));

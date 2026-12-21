@@ -90,7 +90,10 @@ export function datenschutzHtml() {
       deine IP-Adresse, Datum und Uhrzeit sowie Informationen zu Browser und Betriebssystem, um die Seite
       auszuliefern und vor Angriffen zu schützen. Rechtsgrundlage ist unser berechtigtes Interesse an einer
       sicheren und zuverlässigen Bereitstellung (Art. 6 Abs. 1 lit. f DSGVO). Auch der Download der Android- und
-      Windows-App erfolgt über GitHub. Weitere Informationen:
+      Windows-App erfolgt über GitHub. Die Android- und die Windows-App fragen beim Start und danach höchstens
+      alle paar Stunden bei GitHub nach, ob es eine neue Version gibt, und laden Updates von dort herunter.
+      Dabei erhält GitHub deine IP-Adresse und technische Angaben zu Gerät und App, aber keine Inhalte und keine
+      Kontodaten (Art. 6 Abs. 1 lit. f DSGVO – sichere, aktuelle App). Weitere Informationen:
       <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a>.
     </p>
 

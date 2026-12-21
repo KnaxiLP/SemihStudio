@@ -101,6 +101,21 @@ Feste Download-Links, die immer auf die neueste Version zeigen:
 
 Alternativ geht auch ein Tag (`git tag v0.2.0` und `git push origin v0.2.0`).
 
+### Updates kommen von selbst (ab Version 0.3.0)
+
+Nach jedem neuen Release aktualisieren sich die Apps ohne Link und ohne Neuinstallation:
+
+| Wo | Was passiert |
+|---|---|
+| **Android** | Die App zeigt „Neue Version … ist da“ → **Jetzt aktualisieren** → lädt die APK selbst (mit Prüfsumme) → Android fragt „Aktualisieren?“. Beim allerersten Update einmal erlauben, dass SemihStudio Updates installieren darf. |
+| **Windows (Installer)** | Lädt neue Versionen still im Hintergrund und installiert sie beim Schließen – oder sofort über **Jetzt neu starten**. |
+| **Windows (portable EXE)** | Kann sich nicht selbst ersetzen → Hinweis mit Download-Knopf. Besser den Installer nutzen. |
+| **Website** | Ist immer automatisch aktuell. |
+
+Die Apps fragen beim Start (und danach höchstens alle 6 Stunden) bei GitHub nach. Ein Release wird erst
+veröffentlicht, wenn alle Dateien hochgeladen sind. Wer noch eine Version **vor 0.3.0** hat, installiert
+0.3.0 einmal über den Link oben – danach geht alles automatisch.
+
 ## Lokal entwickeln
 
 Voraussetzung: [Node.js](https://nodejs.org) **24 oder neuer**.

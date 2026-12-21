@@ -306,6 +306,21 @@ textarea:focus {
   margin: 0;
 }
 
+/* Hinweis auf eine neue App-Version (src/update.js) */
+.update-banner {
+  margin-bottom: 16px;
+}
+
+.update-banner p {
+  margin: 0;
+}
+
+.update-banner progress {
+  width: 100%;
+  margin-top: 10px;
+  accent-color: var(--accent);
+}
+
 .notice {
   padding: 12px 14px;
   border-radius: 10px;

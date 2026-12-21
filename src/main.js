@@ -14,6 +14,7 @@ import {
 } from './views/auth.js';
 import { renderAccount } from './views/account.js';
 import { renderLegalPage } from './views/legal.js';
+import { startUpdates } from './update.js';
 
 document.documentElement.dataset.platform = platform.id;
 
@@ -27,6 +28,8 @@ app.innerHTML = `
     <span class="badge" title="Aktuelle Plattform">${platform.label}</span>
     <nav class="account-nav"></nav>
   </header>
+
+  <section class="update-banner card notice-card" role="status" aria-live="polite" hidden></section>
 
   <main id="view" class="content"></main>
 
@@ -70,6 +73,9 @@ if (HAS_SERVER) {
 }
 
 startRouter(document.querySelector('#view'));
+
+// Neue App-Version? (Android und Windows; die Website ist immer aktuell)
+startUpdates(app.querySelector('.update-banner'));
 
 // Anmeldung im Hintergrund auffrischen (z. B. „E-Mail bestätigt“ auf einem anderen Gerät).
 // Die App wartet nicht darauf – sie startet auch, wenn der Server gerade nicht erreichbar ist.

@@ -97,7 +97,8 @@ jobs:
           fi
           # Signatur anzeigen (zur Kontrolle im Log)
           APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          "$APKSIGNER" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          "$APKSIGNER" verify --print-certs "$APK" > "$RUNNER_TEMP/signer.txt"
+          grep -iE "DN:|SHA-256" "$RUNNER_TEMP/signer.txt" || cat "$RUNNER_TEMP/signer.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk

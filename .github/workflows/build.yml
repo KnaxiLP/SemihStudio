@@ -1,0 +1,155 @@
+name: Build – Web, Android & Windows
+
+# Website, APK und EXE werden gebaut bei:
+# - Push auf "main"            -> zusätzlich wird die Website auf GitHub Pages veröffentlicht
+# - Tag "v*" (z. B. v0.1.0)    -> zusätzlich GitHub Release mit APK + EXE
+# - Pull Requests
+# - Knopfdruck: Actions -> "Build – Web, Android & Windows" -> "Run workflow"
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Website
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy-web:
+    name: Website veröffentlichen (GitHub Pages)
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: web
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  android:
+    name: Android (APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle # Android-Bibliotheken zwischen Builds aufheben (schneller, weniger Downloads)
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - name: Web-App bauen und ins Android-Projekt kopieren
+        run: |
+          npm run build
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+      - name: APK bauen
+        working-directory: android
+        env:
+          # Passwort für den festen Signaturschlüssel android/release-key.p12 (GitHub-Secret, siehe README).
+          # Damit ist jede APK gleich signiert -> Updates ohne Deinstallation.
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          # Bei kurzzeitigen Netzwerkproblemen (z. B. "429 Too Many Requests") einmal neu versuchen
+          gradle_build() {
+            ./gradlew "$@" --no-daemon || {
+              echo "::warning::Gradle-Build fehlgeschlagen – neuer Versuch in 60 Sekunden"
+              sleep 60
+              ./gradlew "$@" --no-daemon
+            }
+          }
+          VERSION=$(node -p "require('../package.json').version")
+          mkdir -p ../release
+          if [ -n "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            gradle_build assembleRelease
+            APK="../release/SemihStudio-${VERSION}.apk"
+            cp app/build/outputs/apk/release/app-release.apk "$APK"
+          else
+            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+              echo "::error::Secret ANDROID_KEYSTORE_PASSWORD fehlt – ein Release braucht eine signierte APK (siehe README)."
+              exit 1
+            fi
+            echo "::warning::Secret ANDROID_KEYSTORE_PASSWORD fehlt – baue Debug-APK. Updates erfordern dann eine Neuinstallation (siehe README)."
+            gradle_build assembleDebug
+            APK="../release/SemihStudio-${VERSION}-debug.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "$APK"
+          fi
+          # Signatur anzeigen (zur Kontrolle im Log)
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "$APK" > "$RUNNER_TEMP/signer.txt"
+          grep -iE "DN:|SHA-256" "$RUNNER_TEMP/signer.txt" || cat "$RUNNER_TEMP/signer.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: release/*.apk
+          if-no-files-found: error
+
+  windows:
+    name: Windows (EXE)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: release/*.exe
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [web, android, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Release erstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" artifacts/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "SemihStudio $GITHUB_REF_NAME" \
+            --generate-notes

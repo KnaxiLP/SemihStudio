@@ -1,0 +1,10 @@
+{
+  "appId": "com.knaxilp.semihstudio",
+  "appName": "SemihStudio",
+  "webDir": "dist",
+  "plugins": {
+    "SystemBars": {
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

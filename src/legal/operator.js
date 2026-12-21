@@ -16,8 +16,11 @@
 export const PRIVATE_MODE = true;
 
 export const OPERATOR = {
-  // Vor- und Nachname (bei einem Gewerbe zusätzlich der Firmen-/Geschäftsname)
-  name: '[Vor- und Nachname]',
+  // Name des Betreibers.
+  // - Privater Modus: freiwillig. Leer lassen ('') oder nur den Vornamen eintragen. Ohne Namen steht in
+  //   den Rechtstexten „der private Betreiber von SemihStudio“ (siehe RECHTLICHES.md).
+  // - Öffentlicher Modus: PFLICHT, Vor- und Nachname (bei einem Gewerbe zusätzlich der Firmenname).
+  name: '',
   // Anschrift: nur im öffentlichen Modus nötig (dann ladungsfähig, kein Postfach)
   street: '',
   city: '',
@@ -46,9 +49,10 @@ export const SUPERVISORY_AUTHORITY = '[Datenschutz-Aufsichtsbehörde deines Bund
 export const LEGAL_VERSION = '2026-12-21';
 export const LEGAL_DATE = '21. Dezember 2026';
 
-/** true, solange noch Platzhalter in [eckigen Klammern] stehen (oder im öffentlichen Modus die Anschrift fehlt). */
+/** true, solange noch Platzhalter in [eckigen Klammern] stehen (oder im öffentlichen Modus Name/Anschrift fehlen). */
 export function hasPlaceholders() {
   const values = [...Object.values(OPERATOR), ...Object.values(PROCESSORS), SUPERVISORY_AUTHORITY];
-  const missingAddress = !PRIVATE_MODE && (!OPERATOR.street.trim() || !OPERATOR.city.trim());
-  return missingAddress || values.some((v) => /\[[^\]]+\]/.test(v));
+  const missingPublicInfo =
+    !PRIVATE_MODE && (!OPERATOR.name.trim() || !OPERATOR.street.trim() || !OPERATOR.city.trim());
+  return missingPublicInfo || values.some((v) => /\[[^\]]+\]/.test(v));
 }

@@ -1,0 +1,10 @@
+[Unit]
+Description=SemihStudio – Backups auf zweites Laufwerk kopieren
+Documentation=https://github.com/KnaxiLP/SemihStudio/blob/main/server/CLAUDE.md
+After=semihstudio.service local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/semihstudio/scripts/backup-kopie.sh
+Nice=10
+IOSchedulingClass=idle

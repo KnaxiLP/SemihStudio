@@ -12,13 +12,18 @@ import {
 } from './operator.js';
 
 const mail = () => `<a href="mailto:${esc(O.email)}">${esc(O.email)}</a>`;
+// Im privaten Modus ist der Name freiwillig (leer oder nur Vorname) – dann eine neutrale Bezeichnung.
+const name = (capitalized) =>
+  O.name.trim()
+    ? esc(O.name.trim())
+    : `${capitalized ? 'Der' : 'der'} private Betreiber von SemihStudio`;
 // Im privaten Modus nur der Name, sonst Name mit Anschrift
 const address = () =>
   PRIVATE_MODE
-    ? esc(O.name)
+    ? name(true)
     : `${esc(O.name)}<br />${esc(O.street)}<br />${esc(O.city)}<br />${esc(O.country)}`;
 const addressInline = () =>
-  PRIVATE_MODE ? esc(O.name) : `${esc(O.name)}, ${esc(O.street)}, ${esc(O.city)}`;
+  PRIVATE_MODE ? name(false) : `${esc(O.name)}, ${esc(O.street)}, ${esc(O.city)}`;
 
 function placeholderWarning() {
   return hasPlaceholders()

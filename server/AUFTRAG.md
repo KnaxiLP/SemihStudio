@@ -109,6 +109,49 @@ Zum Schluss sag mir: die öffentliche Server-Adresse, wie ich den Einladungscode
 
   Gib ihn nur persönlich weiter (siehe [`RECHTLICHES.md`](../RECHTLICHES.md) → „Privater Modus“).
 
+## Auftrag 2 – Wartung & Absicherung (einmal, nach der Einrichtung)
+
+Damit der Server auch ohne dich zuverlässig läuft. Dauer: etwa 20–30 Minuten.
+
+Du brauchst: einen **USB-Stick** (8 GB reichen) – **alles darauf wird gelöscht**. Er bleibt danach dauerhaft
+am Pi stecken.
+
+1. Stick in den Pi stecken, per SSH verbinden (Schritt 1 oben)
+2. Claude starten: `cd ~/SemihStudio/server && claude`
+3. Diesen Text komplett einfügen:
+
+```text
+Bitte führe auf diesem Pi „Wartung & Absicherung“ aus CLAUDE.md durch (W1 bis W5), der Reihe nach:
+
+1. W1: Server auf den neuesten Stand bringen. Lokale Änderungen im Repo nicht verwerfen, sondern mir zeigen.
+2. W2: Backup-Kopie auf den USB-Stick einrichten, den ich gerade eingesteckt habe. Zeig mir vorher, welches
+   Gerät du für den Stick hältst, und formatiere erst, wenn ich ausdrücklich Ja sage.
+3. W3: Wiederherstellung testen – einmal mit dem jüngsten Backup und einmal mit der Kopie auf dem Stick.
+4. W4: Automatische Sicherheitsupdates einrichten, ohne automatischen Neustart.
+5. Zum Schluss den Status von außen abfragen (https://semih.knaxi.eu/api/semih/status) und mir in einfachen
+   Worten sagen, was die Werte bedeuten und ob noch etwas offen ist.
+
+Wie immer: andere Dienste auf dem Pi nicht anfassen, keine Passwörter in den Chat, und wenn sudo ein
+Passwort will, nenn mir den genauen Befehl.
+```
+
+Danach hast du:
+
+- jeden Morgen eine **Kopie der Backups auf dem Stick** (die letzten 30 Tage)
+- **automatische Sicherheitsupdates** für den Pi (neu starten musst du ihn selbst, wenn Claude es sagt)
+- die Gewissheit, dass sich ein Backup **wirklich zurückspielen** lässt
+- eine **Überwachung**: GitHub prüft alle 30 Minuten, ob der Server läuft und die Backups aktuell sind.
+  Wenn nicht, bekommst du eine E-Mail „🚨 Server-Alarm“ (siehe unten).
+
+## Wenn eine Alarm-E-Mail kommt
+
+Auf GitHub ist dann ein Issue „🚨 Server-Alarm: …“ offen. Darin steht, was los ist und was du prüfen kannst.
+Am einfachsten: Claude auf dem Pi starten und schreiben:
+
+*„Die Server-Überwachung meldet: <Text aus dem Issue>. Prüfe das nach CLAUDE.md (Fehlersuche).“*
+
+Sobald alles wieder läuft, schließt sich das Issue innerhalb einer halben Stunde von selbst.
+
 ## Später
 
 Server aktualisieren, wenn es Änderungen gibt:
@@ -119,3 +162,9 @@ cd ~/SemihStudio && git pull && sudo ./server/scripts/install.sh
 
 Oder Claude im Ordner `~/SemihStudio/server` starten und schreiben: *„Aktualisiere den SemihStudio-Server
 nach CLAUDE.md.“*
+
+Alle paar Monate einmal testen, ob sich die Backups zurückspielen lassen:
+
+```bash
+sudo /opt/semihstudio/scripts/backup-test.sh
+```

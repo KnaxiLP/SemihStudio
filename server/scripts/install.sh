@@ -98,6 +98,10 @@ for dir in pb_hooks pb_migrations; do
   chmod -R u=rwX,go=rX "$INSTALL_DIR/$dir"
 done
 
+# Wartungs-Skripte (Backup-Kopie, Wiederherstellungstest) – nur root darf sie ändern
+install -d -m 0755 -o root -g root "$INSTALL_DIR/scripts"
+install -m 0755 -o root -g root "$SERVER_DIR/scripts/backup-kopie.sh" "$SERVER_DIR/scripts/backup-test.sh" "$INSTALL_DIR/scripts/"
+
 # --------------------------------------------------------------------------- Einladungscode
 # Nur root kann die Datei lesen; systemd gibt den Code beim Start an den Dienst weiter.
 install -d -m 0700 -o root -g root "$CONFIG_DIR"
@@ -116,14 +120,25 @@ EOF
   )
   unset CODE
 fi
+# Platzhalter für die Backup-Kopie auf USB-Stick (wird in server/CLAUDE.md → Wartung eingerichtet)
+if ! grep -q 'BACKUP_COPY_DIR' "$ENV_FILE"; then
+  cat >> "$ENV_FILE" << 'EOF'
+
+# Backup-Kopie auf USB-Stick/-Platte (siehe server/CLAUDE.md → Wartung), z. B.:
+# BACKUP_COPY_DIR=/mnt/backup/semihstudio
+EOF
+fi
 chown root:root "$ENV_FILE"
 chmod 0600 "$ENV_FILE"
 
 # --------------------------------------------------------------------------- systemd
 say "Richte Systemdienst '$SERVICE' ein"
 sed "s/__PORT__/${PORT}/g" "$SERVER_DIR/semihstudio.service" > "/etc/systemd/system/${SERVICE}.service"
+# Tägliche Backup-Kopie (macht nichts, solange BACKUP_COPY_DIR nicht gesetzt ist)
+install -m 0644 "$SERVER_DIR/semihstudio-backup-kopie.service" "$SERVER_DIR/semihstudio-backup-kopie.timer" /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --quiet "$SERVICE"
+systemctl enable --quiet --now semihstudio-backup-kopie.timer
 systemctl start "$SERVICE"
 
 # --------------------------------------------------------------------------- Läuft er?

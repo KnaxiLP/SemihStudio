@@ -18,7 +18,8 @@ Cloudflare  ──►  cloudflared (Tunnel, läuft schon auf dem Pi)
                  ├─ pb_hooks/       Server-Logik      (Kopie aus diesem Ordner)
                  └─ pb_migrations/  Datenbank-Schema  (Kopie aus diesem Ordner)
 
-/etc/semihstudio/semihstudio.env    Einladungscode (nur root, erzeugt von install.sh)
+/etc/semihstudio/semihstudio.env    Einladungscode + Ziel der Backup-Kopie (nur root, erzeugt von install.sh)
+/opt/semihstudio/scripts/           backup-kopie.sh (täglich per Timer), backup-test.sh (Wiederherstellung testen)
 ```
 
 - **PocketBase** stellt Konten, Datenbank und API bereit. Version steht in `POCKETBASE_VERSION`.
@@ -28,8 +29,11 @@ Cloudflare  ──►  cloudflared (Tunnel, läuft schon auf dem Pi)
 - **Privater Modus:** Neue Konten nur mit Einladungscode (`PRIVATE_MODE` in `pb_hooks/semih_config.js`).
   So braucht der Betreiber kein Impressum – siehe `RECHTLICHES.md`. Nicht abschalten, ohne das mit dem
   Betreiber zu klären.
+- **Überwachung von außen:** GitHub prüft alle 30 Minuten `https://<adresse>/api/semih/status` und öffnet bei
+  Problemen ein Issue „🚨 Server-Alarm“ (Workflow `.github/workflows/server-check.yml`, siehe „Wartung“).
 - Dateien in diesem Ordner: `scripts/install.sh` (installieren/aktualisieren), `semihstudio.service`
-  (systemd), `pb_hooks/`, `pb_migrations/`. `AUFTRAG.md` ist die Anleitung für den Betreiber.
+  (systemd), `semihstudio-backup-kopie.service`/`.timer` (tägliche Backup-Kopie), `scripts/backup-kopie.sh`,
+  `scripts/backup-test.sh`, `pb_hooks/`, `pb_migrations/`. `AUFTRAG.md` ist die Anleitung für den Betreiber.
 
 ## Regeln für dich
 
@@ -190,24 +194,13 @@ Empfehlung: **Brevo** (EU, kostenloser Tarif). Der Betreiber:
 
 ### Schritt 7 – Backups
 
-PocketBase macht jeden Tag um 3:00 Uhr ein Backup nach `/opt/semihstudio/pb_data/backups/` und behält 7.
-Die liegen aber auf derselben SD-Karte. Richte mit dem Betreiber **eine** Kopie außerhalb ein:
-
-- **USB-Stick/Festplatte** (einfach): Stick einhängen (z. B. `/mnt/backup`), dann täglicher Timer, z. B. per
-  root-Cron `30 3 * * * rsync -a --delete /opt/semihstudio/pb_data/backups/ /mnt/backup/semihstudio/`
-- **Cloud-Speicher (S3, z. B. Cloudflare R2)**: im Admin-Bereich → Settings → Backups → „Store backups in S3“.
-  Dann den Anbieter in der Datenschutzerklärung ergänzen.
-
-Wiederherstellen geht im Admin-Bereich unter Settings → Backups → „Restore“.
+PocketBase macht jeden Tag um 3:00 Uhr **UTC** (4:00/5:00 Uhr deutscher Zeit) ein Backup nach
+`/opt/semihstudio/pb_data/backups/` und behält 7. Die liegen aber auf derselben SD-Karte wie alles andere.
+Richte deshalb die **Backup-Kopie auf USB-Stick** ein: „Wartung & Absicherung“ → W2.
 
 ### Schritt 8 – System aktuell halten
 
-```bash
-sudo apt-get update && sudo apt-get install -y unattended-upgrades   # Sicherheitsupdates automatisch
-```
-
-Tipp für den Betreiber: SD-Karten gehen bei Dauerbetrieb irgendwann kaputt – eine SSD am USB-Port ist
-deutlich zuverlässiger.
+Automatische Sicherheitsupdates einrichten: „Wartung & Absicherung“ → W4.
 
 ### Schritt 9 – App mit dem Server verbinden
 
@@ -227,19 +220,134 @@ Wenn auf diesem Pi kein Push-Zugang zu GitHub eingerichtet ist: Gib dem Betreibe
 - [ ] Auf der Website mit dem Einladungscode registrieren → Bestätigungs-E-Mail kommt → Link klicken → Notiz anlegen → auf dem Handy sichtbar
   (erst möglich, wenn die App die Server-Adresse kennt – Schritt 9)
 - [ ] Nächster Tag: Backup in `/opt/semihstudio/pb_data/backups/` vorhanden und kopiert
-- [ ] Checkliste in `RECHTLICHES.md` (Name/E-Mail eintragen, privater Modus usw.) mit dem Betreiber durchgehen
+  (`curl -s https://api.<domain>/api/semih/status` → `"backupOk":true,"backupCopyOk":true`)
+- [ ] Checkliste in `RECHTLICHES.md` (E-Mail eintragen, Name ist im privaten Modus freiwillig, privater Modus usw.)
+  mit dem Betreiber durchgehen
+- [ ] Danach „Wartung & Absicherung“ (W1–W5) – Backup-Kopie, Sicherheitsupdates, Wiederherstellungstest
 
 ---
 
-## Später: Server aktualisieren
+## Wartung & Absicherung
+
+Das hier ist der Teil für den laufenden Betrieb. Der Betreiber startet ihn mit „Auftrag 2“ aus `AUFTRAG.md`.
+Geh W1 bis W5 der Reihe nach durch und frag vor jedem Schritt, der etwas außerhalb von SemihStudio ändert
+(Datenträger, `/etc/fstab`, Systempakete), ausdrücklich nach.
+
+### W1 – Server aktualisieren
 
 ```bash
-cd ~/SemihStudio && git pull && sudo ./server/scripts/install.sh
+cd ~/SemihStudio && git status --short && git pull && sudo ./server/scripts/install.sh
 ```
 
-Das Skript sichert vorher die Datenbank (`/opt/semihstudio/update-backups/`, die letzten 3), kopiert
-neue Hooks/Migrationen, aktualisiert PocketBase falls `POCKETBASE_VERSION` geändert wurde, und startet neu.
-Neue Datenbank-Migrationen laufen beim Start automatisch.
+- Zeigt `git status` lokale Änderungen: dem Betreiber zeigen und fragen – **nicht** einfach verwerfen.
+- Das Skript sichert vorher die Datenbank (`/opt/semihstudio/update-backups/`, die letzten 3), kopiert neue
+  Hooks/Migrationen und Skripte, aktualisiert PocketBase falls `POCKETBASE_VERSION` geändert wurde, richtet
+  den Timer für die Backup-Kopie ein und startet neu. Neue Datenbank-Migrationen laufen beim Start automatisch.
+- Danach prüfen:
+  ```bash
+  curl -s http://127.0.0.1:8090/api/semih/status   # {"status":"ok","backupOk":...,"backupCopyOk":...}
+  systemctl list-timers semihstudio-backup-kopie.timer --no-pager
+  ```
+  `backupOk`: `true` = jüngstes Backup jünger als 30 Stunden, `false` = zu alt/keins,
+  `null` = Server ist frisch installiert, erstes Backup steht noch aus.
+  `backupCopyOk`: wie oben für die Kopie auf dem USB-Stick, `null` = noch keine Kopie eingerichtet (W2).
+
+### W2 – Backup-Kopie auf USB-Stick
+
+Ziel: Jeden Morgen um 6:30 Uhr kopiert `semihstudio-backup-kopie.timer` die PocketBase-Backups auf einen
+USB-Stick (oder eine USB-Festplatte), der dauerhaft am Pi steckt. Geht die SD-Karte kaputt, sind die Daten
+noch da. Das Skript kopiert nur, wenn wirklich ein **eigener** Datenträger eingehängt ist – sonst bricht es ab,
+damit die Kopie nicht unbemerkt auf der SD-Karte landet.
+
+1. Betreiber steckt den Stick ein (8 GB reichen). Dann:
+   ```bash
+   lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINTS
+   ```
+   Den Stick mit dem Betreiber eindeutig identifizieren (Größe/Name; meist `sda` mit Partition `sda1`).
+   **Niemals** `mmcblk0` (SD-Karte) oder die Systemplatte anfassen. Ist der Pi von einer USB-SSD gebootet,
+   ist das `sda` – dann ist der Stick `sdb`.
+2. **Formatieren nur nach ausdrücklichem OK** – dabei wird alles auf dem Stick gelöscht. Empfohlen: ext4.
+   ```bash
+   sudo umount /dev/sdX1 2>/dev/null   # falls der Desktop den Stick automatisch eingehängt hat (/media/...)
+   # Nur wenn der Stick noch keine Partition hat (parted fehlt? sudo apt-get install -y parted):
+   sudo parted /dev/sdX --script mklabel gpt mkpart backup ext4 0% 100%
+   sudo mkfs.ext4 -L semih-backup /dev/sdX1
+   ```
+   Ist schon ext4 drauf und der Betreiber will die Daten behalten: nicht formatieren, einfach weiter.
+3. Fest einhängen unter `/mnt/backup` (per UUID, `nofail` = Pi startet auch ohne Stick):
+   ```bash
+   sudo mkdir -p /mnt/backup
+   UUID="$(sudo blkid -s UUID -o value /dev/sdX1)"; echo "$UUID"
+   sudo cp /etc/fstab "/etc/fstab.bak-$(date +%F)"
+   echo "UUID=$UUID /mnt/backup ext4 defaults,nofail,x-systemd.device-timeout=10 0 2" | sudo tee -a /etc/fstab
+   sudo systemctl daemon-reload && sudo mount /mnt/backup && findmnt /mnt/backup
+   ```
+   (Anderes Dateisystem als ext4: `ext4` in der fstab-Zeile durch den Typ aus `lsblk` ersetzen.)
+4. Ziel eintragen:
+   ```bash
+   sudo mkdir -p /mnt/backup/semihstudio
+   sudo sed -i '/^#\? *BACKUP_COPY_DIR=/d' /etc/semihstudio/semihstudio.env
+   echo 'BACKUP_COPY_DIR=/mnt/backup/semihstudio' | sudo tee -a /etc/semihstudio/semihstudio.env > /dev/null
+   ```
+5. Einmal von Hand ausführen und prüfen:
+   ```bash
+   sudo /opt/semihstudio/scripts/backup-kopie.sh
+   ls -l /mnt/backup/semihstudio/
+   curl -s http://127.0.0.1:8090/api/semih/status        # "backupCopyOk":true
+   ```
+   Gibt es noch gar kein Backup (frische Installation), meldet das Skript das. Dann im Admin-Bereich
+   (Schritt 5) unter **Settings → Backups** auf **„New backup“** klicken und das Skript noch einmal starten.
+
+Kopien bleiben 30 Tage auf dem Stick, ältere löscht das Skript. Logs:
+`journalctl -u semihstudio-backup-kopie -n 50 --no-pager`.
+
+### W3 – Wiederherstellung testen
+
+Ein Backup ist nur etwas wert, wenn es sich zurückspielen lässt. Das Test-Skript startet eine **getrennte**
+PocketBase-Instanz auf Port 8099 mit einer Kopie des Backups, zählt Konten und Notizen und räumt danach alles
+weg. Der laufende Server und seine Daten werden **nicht** angefasst.
+
+```bash
+sudo /opt/semihstudio/scripts/backup-test.sh                                  # jüngstes Backup
+sudo /opt/semihstudio/scripts/backup-test.sh /mnt/backup/semihstudio/<datei>.zip   # Kopie vom Stick
+```
+
+Erwartet: `✅ Wiederherstellung funktioniert: N Konten, M Notizen, K App-Daten.` Empfehlung: alle paar
+Monate einmal, und immer nach größeren Server-Updates.
+
+**Echte Wiederherstellung** (nur im Notfall und nur nach ausdrücklichem OK des Betreibers – ersetzt **alle**
+aktuellen Daten): Admin-Bereich → Settings → Backups → beim gewünschten Backup „Restore“. Liegt das Backup
+nur auf dem Stick: vorher nach `/opt/semihstudio/pb_data/backups/` kopieren
+(`sudo install -o semihstudio -g "$(id -gn semihstudio)" -m 0640 <datei>.zip /opt/semihstudio/pb_data/backups/`).
+
+### W4 – Automatische Sicherheitsupdates
+
+Betrifft das ganze System (auch andere Dienste auf dem Pi) → vorher fragen.
+
+```bash
+sudo apt-get update && sudo apt-get install -y unattended-upgrades
+sudo dpkg-reconfigure -f noninteractive unattended-upgrades
+cat /etc/apt/apt.conf.d/20auto-upgrades        # beide Werte "1"
+sudo unattended-upgrade --dry-run 2>&1 | tail -5
+```
+
+- **Kein automatischer Neustart**: `Unattended-Upgrade::Automatic-Reboot` bleibt `false` (Standard), weil
+  auf dem Pi evtl. noch andere Dienste laufen. Gibt es `/var/run/reboot-required`, sag dem Betreiber, dass er
+  zu einer passenden Zeit `sudo reboot` machen soll. SemihStudio und cloudflared starten danach von selbst.
+- Tipp für den Betreiber: SD-Karten gehen bei Dauerbetrieb irgendwann kaputt – eine SSD am USB-Port ist
+  deutlich zuverlässiger.
+
+### W5 – Überwachung (läuft auf GitHub, nichts zu installieren)
+
+Der GitHub-Workflow `server-check.yml` ruft alle 30 Minuten `https://<adresse>/api/semih/status` auf (die
+Adresse kommt aus `VITE_API_URL` in `.env`). Ist der Server 3 Versuche lang nicht erreichbar, das jüngste
+Backup älter als 30 Stunden oder die USB-Kopie veraltet, öffnet er ein Issue **„🚨 Server-Alarm: …“** – GitHub
+schickt dem Betreiber dazu eine E-Mail. Sobald alles wieder läuft, schließt sich das Issue von selbst.
+
+- Selbst prüfen: `curl -s https://<adresse>/api/semih/status`
+- Test-Alarm: GitHub → Actions → „Server-Überwachung“ → „Run workflow“ → Haken bei „Test-Alarm“.
+- GitHub pausiert geplante Workflows, wenn 60 Tage lang nichts im Repo passiert ist. Dann kommt eine
+  E-Mail von GitHub – unter Actions → „Server-Überwachung“ → „Enable workflow“ wieder einschalten.
 
 ## Fehlersuche
 
@@ -254,6 +362,10 @@ Neue Datenbank-Migrationen laufen beim Start automatisch.
 | Keine E-Mails | Admin → Settings → Mail settings → Test-E-Mail; Logs: Admin → Logs |
 | „Zu viele Versuche“ | Absichtlicher Schutz (Rate-Limits, Admin → Settings → Rate limiting). Kurz warten. |
 | Admin-Bereich über Internet geht nicht | Absicht. Nur lokal bzw. per SSH-Weiterleitung (Schritt 5). |
+| Alarm „Server nicht erreichbar“ | Pi an, Strom, Internet? `systemctl status semihstudio cloudflared --no-pager`, `curl http://127.0.0.1:8090/api/health`, Logs (Regel 5). Läuft lokal alles und der Prüflauf zeigt `HTTP 403`: Cloudflare-Bot-Schutz blockiert GitHub → Ausnahme wie in Schritt 4 (WAF → Skip) |
+| Alarm „Kein Backup in den letzten 30 Stunden“ | `ls -l /opt/semihstudio/pb_data/backups/`, `df -h /opt` (voll?), Admin → Settings → Backups → automatische Backups an (`0 3 * * *`)? |
+| Alarm „Backup-Kopie … älter als 30 Stunden“ | Stick eingehängt? `findmnt /mnt/backup`. Logs: `journalctl -u semihstudio-backup-kopie -n 50 --no-pager`. Dann `sudo /opt/semihstudio/scripts/backup-kopie.sh` von Hand |
+| `backup-kopie.sh`: „liegt nicht auf einem eigenen Datenträger“ | Stick nicht eingehängt → `sudo mount /mnt/backup` (fstab-Eintrag aus W2). Stick kaputt → neuen nach W2 einrichten |
 
 ## Neue Daten-Arten hinzufügen
 

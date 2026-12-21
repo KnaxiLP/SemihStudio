@@ -1,0 +1,10 @@
+[Unit]
+Description=SemihStudio – tägliche Backup-Kopie (nach dem PocketBase-Backup um 3:00 UTC)
+
+[Timer]
+OnCalendar=*-*-* 06:30:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

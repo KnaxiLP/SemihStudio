@@ -8,6 +8,7 @@
 //    Der Zeitpunkt der Zustimmung wird vom Server gesetzt (nachweisbar, nicht fälschbar).
 // 2. Diese Nachweis-Felder kann man später nicht selbst verändern.
 // 3. Datenexport (DSGVO Art. 15 + 20): GET /api/semih/export liefert alle eigenen Daten als JSON.
+// 4. Status für die Überwachung: GET /api/semih/status (läuft der Server, gibt es frische Backups?).
 
 // ---------------------------------------------------------------- 0. Admin nur lokal
 // Anfragen über den Cloudflare Tunnel tragen immer den Header CF-Connecting-IP (von Cloudflare gesetzt,
@@ -135,3 +136,53 @@ routerAdd(
   },
   $apis.requireAuth("users"),
 );
+
+// ---------------------------------------------------------------- 4. Status für die Überwachung
+// Öffentlich, verrät aber nur ja/nein – keine Nutzerdaten. Wird von .github/workflows/server-check.yml
+// alle 30 Minuten abgefragt.
+//   backupOk:     tägliches PocketBase-Backup jünger als 30 Stunden (null = Server ist neu, noch keins fällig)
+//   backupCopyOk: Kopie auf dem USB-Stick jünger als 30 Stunden (null = nicht eingerichtet), siehe scripts/backup-kopie.sh
+routerAdd("GET", "/api/semih/status", (e) => {
+  const MAX_AGE_HOURS = 30;
+  const now = Date.now() / 1000;
+  const fresh = (unixSeconds) => unixSeconds > 0 && (now - unixSeconds) / 3600 < MAX_AGE_HOURS;
+
+  // Neuestes Backup (lokal oder S3 – je nach Einstellung im Admin-Bereich)
+  let newestBackup = 0;
+  try {
+    const fsys = $app.newBackupsFilesystem();
+    try {
+      for (const file of fsys.list("")) {
+        newestBackup = Math.max(newestBackup, file.modTime.unix());
+      }
+    } finally {
+      fsys.close();
+    }
+  } catch (err) {
+    $app.logger().warn("Status: Backups nicht lesbar", "error", String(err));
+  }
+
+  // Ohne Backup: Ist der Server erst seit Kurzem installiert? Dann ist noch keins fällig.
+  let backupOk = fresh(newestBackup);
+  if (newestBackup === 0) {
+    try {
+      const row = new DynamicModel({ applied: 0 });
+      $app
+        .db()
+        .newQuery("SELECT applied FROM _migrations WHERE file = {:file}")
+        .bind({ file: "1797811200_semihstudio_init.js" })
+        .one(row);
+      if (fresh(row.applied / 1000000)) backupOk = null;
+    } catch (_) {}
+  }
+
+  // Kopie auf dem USB-Stick: scripts/backup-kopie.sh legt nach jedem erfolgreichen Lauf diese Datei neu an
+  let backupCopyOk = null;
+  try {
+    backupCopyOk = fresh($os.stat($app.dataDir() + "/.semih-backup-copy").modTime().unix());
+  } catch (_) {
+    /* nicht eingerichtet */
+  }
+
+  return e.json(200, { status: "ok", backupOk, backupCopyOk });
+});

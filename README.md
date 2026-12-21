@@ -29,7 +29,8 @@ build/icon.png       Icon für die Windows-EXE
 
 ## Wo bekomme ich APK, EXE und Website?
 
-Bei **jedem Push** baut GitHub Actions alle drei Versionen:
+GitHub Actions baut alle drei Versionen bei jedem Push auf `main`, bei jedem Pull Request und auf Knopfdruck.
+Für einen Build per Knopfdruck: **Actions → „Build – Web, Android & Windows“ → „Run workflow“**.
 
 1. Auf GitHub im Repo auf **Actions** gehen und den neuesten Lauf von „Build – Web, Android & Windows“ öffnen.
 2. Unten unter **Artifacts** liegen:

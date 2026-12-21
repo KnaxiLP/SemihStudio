@@ -1,11 +1,13 @@
 name: Build – Web, Android & Windows
 
-# Bei jedem Push werden Website, APK und EXE gebaut.
-# - Push auf "main"            -> Website wird auf GitHub Pages veröffentlicht
-# - Tag "v*" (z. B. v0.1.0)    -> GitHub Release mit APK + EXE wird erstellt
+# Website, APK und EXE werden gebaut bei:
+# - Push auf "main"            -> zusätzlich wird die Website auf GitHub Pages veröffentlicht
+# - Tag "v*" (z. B. v0.1.0)    -> zusätzlich GitHub Release mit APK + EXE
+# - Pull Requests
+# - Knopfdruck: Actions -> "Build – Web, Android & Windows" -> "Run workflow"
 on:
   push:
-    branches: ['**']
+    branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:

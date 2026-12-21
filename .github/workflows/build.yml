@@ -65,6 +65,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle # Android-Bibliotheken zwischen Builds aufheben (schneller, weniger Downloads)
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
@@ -81,10 +82,18 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
+          # Bei kurzzeitigen Netzwerkproblemen (z. B. "429 Too Many Requests") einmal neu versuchen
+          gradle_build() {
+            ./gradlew "$@" --no-daemon || {
+              echo "::warning::Gradle-Build fehlgeschlagen – neuer Versuch in 60 Sekunden"
+              sleep 60
+              ./gradlew "$@" --no-daemon
+            }
+          }
           VERSION=$(node -p "require('../package.json').version")
           mkdir -p ../release
           if [ -n "$ANDROID_KEYSTORE_PASSWORD" ]; then
-            ./gradlew assembleRelease --no-daemon
+            gradle_build assembleRelease
             APK="../release/SemihStudio-${VERSION}.apk"
             cp app/build/outputs/apk/release/app-release.apk "$APK"
           else
@@ -93,7 +102,7 @@ jobs:
               exit 1
             fi
             echo "::warning::Secret ANDROID_KEYSTORE_PASSWORD fehlt – baue Debug-APK. Updates erfordern dann eine Neuinstallation (siehe README)."
-            ./gradlew assembleDebug --no-daemon
+            gradle_build assembleDebug
             APK="../release/SemihStudio-${VERSION}-debug.apk"
             cp app/build/outputs/apk/debug/app-debug.apk "$APK"
           fi

@@ -153,10 +153,19 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run dist:win
+      - name: Update-Dateien prüfen
+        shell: bash
+        run: |
+          # latest.yml + .blockmap braucht die installierte App für automatische Updates
+          ls release/latest.yml release/*.exe.blockmap
+          cat release/latest.yml
       - uses: actions/upload-artifact@v4
         with:
           name: windows-exe
-          path: release/*.exe
+          path: |
+            release/*.exe
+            release/*.exe.blockmap
+            release/latest.yml
           if-no-files-found: error
 
   release:
@@ -216,9 +225,13 @@ jobs:
           if [ "$EXISTS" = "true" ]; then
             gh release upload "$TAG" artifacts/* --clobber --repo "$GITHUB_REPOSITORY"
           else
+            # Erst als Entwurf mit allen Dateien anlegen, dann veröffentlichen:
+            # Die Apps sehen eine neue Version erst, wenn APK, EXE und latest.yml komplett da sind.
             gh release create "$TAG" artifacts/* \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "SemihStudio $TAG" \
-              --generate-notes
+              --generate-notes \
+              --draft
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
           fi

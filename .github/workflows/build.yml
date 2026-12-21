@@ -1,8 +1,10 @@
 name: Build – Web, Android & Windows
 
 # Website, APK und EXE werden gebaut bei:
-# - Push auf "main"            -> zusätzlich wird die Website auf GitHub Pages veröffentlicht
-# - Tag "v*" (z. B. v0.1.0)    -> zusätzlich GitHub Release mit APK + EXE
+# - Push auf "main"            -> zusätzlich wird die Website auf GitHub Pages veröffentlicht und,
+#                                 falls es für die Version aus package.json noch keins gibt,
+#                                 ein GitHub Release mit APK + EXE erstellt
+# - Tag "v*" (z. B. v0.1.0)    -> zusätzlich GitHub Release mit APK + EXE für diesen Tag
 # - Pull Requests
 # - Knopfdruck: Actions -> "Build – Web, Android & Windows" -> "Run workflow"
 on:
@@ -135,21 +137,64 @@ jobs:
 
   release:
     name: GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Auf main: Release automatisch, sobald es für die Version aus package.json noch keins gibt.
+    # Bei einem Tag v*: Release für diesen Tag (oder Dateien eines bestehenden Releases ersetzen).
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     needs: [web, android, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-          merge-multiple: true
-      - name: Release erstellen
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@v5
+      - name: Version bestimmen
+        id: version
         run: |
-          gh release create "$GITHUB_REF_NAME" artifacts/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "SemihStudio $GITHUB_REF_NAME" \
-            --generate-notes
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="v$(node -p "require('./package.json').version")"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release $TAG gibt es schon."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "Neues Release $TAG wird erstellt."
+          fi
+      - name: APK herunterladen
+        if: steps.version.outputs.exists == 'false' || startsWith(github.ref, 'refs/tags/v')
+        uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: artifacts
+      - name: EXE herunterladen
+        if: steps.version.outputs.exists == 'false' || startsWith(github.ref, 'refs/tags/v')
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-exe
+          path: artifacts
+      - name: Release erstellen
+        if: steps.version.outputs.exists == 'false' || startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          EXISTS: ${{ steps.version.outputs.exists }}
+        run: |
+          if ls artifacts/*-debug.apk > /dev/null 2>&1; then
+            echo "::error::Nur eine Debug-APK vorhanden – Secret ANDROID_KEYSTORE_PASSWORD fehlt (siehe README)."
+            exit 1
+          fi
+          # Zusätzlich unter festem Namen, damit .../releases/latest/download/SemihStudio.apk immer die neueste APK ist
+          cp artifacts/SemihStudio-*.apk artifacts/SemihStudio.apk
+          ls -la artifacts
+          if [ "$EXISTS" = "true" ]; then
+            gh release upload "$TAG" artifacts/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" artifacts/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "SemihStudio $TAG" \
+              --generate-notes
+          fi

@@ -1,0 +1,116 @@
+/// <reference path="../pb_data/types.d.ts" />
+
+// SemihStudio – Server-Logik
+//
+// 0. Admin-Bereich über das Internet (Cloudflare Tunnel) unsichtbar machen.
+// 1. Registrierung nur mit Zustimmung zu Nutzungsbedingungen + Datenschutz und Alter 16+.
+//    Der Zeitpunkt der Zustimmung wird vom Server gesetzt (nachweisbar, nicht fälschbar).
+// 2. Diese Nachweis-Felder kann man später nicht selbst verändern.
+// 3. Datenexport (DSGVO Art. 15 + 20): GET /api/semih/export liefert alle eigenen Daten als JSON.
+
+// ---------------------------------------------------------------- 0. Admin nur lokal
+// Anfragen über den Cloudflare Tunnel tragen immer den Header CF-Connecting-IP (von Cloudflare gesetzt,
+// nicht fälschbar). Für solche Anfragen gibt es weder die Admin-Oberfläche (/_/) noch den Admin-Login.
+// Der Admin-Bereich ist nur direkt auf dem Raspberry Pi bzw. per SSH-Weiterleitung erreichbar.
+// (Zusätzlich lässt die Einstellung "superuserIPs" Admin-Rechte nur von 127.0.0.1 zu.)
+routerUse((e) => {
+  if (e.request.header.get("CF-Connecting-IP") !== "") {
+    const path = e.request.url.path;
+    const isAdminUi = path === "/_" || path.startsWith("/_/");
+    // "_superusers" bzw. die feste ID dieser Collection
+    const isAdminApi = /^\/api\/collections\/(_superusers|pbc_3142635823)(\/|$)/.test(path);
+    if (isAdminUi || isAdminApi) {
+      throw new NotFoundError();
+    }
+  }
+  return e.next();
+});
+
+// ---------------------------------------------------------------- 1. Registrierung
+onRecordCreateRequest((e) => {
+  if (!e.hasSuperuserAuth()) {
+    const cfg = require(`${__hooks}/semih_config.js`);
+
+    if (e.record.getString("terms_version") !== cfg.TERMS_VERSION) {
+      throw new BadRequestError(
+        "Bitte stimme den aktuellen Nutzungsbedingungen und der Datenschutzerklärung zu.",
+      );
+    }
+    if (!e.record.getBool("age_confirmed")) {
+      throw new BadRequestError("Für die Registrierung musst du mindestens 16 Jahre alt sein.");
+    }
+
+    e.record.set("terms_accepted_at", new DateTime());
+  }
+
+  e.next();
+}, "users");
+
+// ---------------------------------------------------------------- 2. Nachweise schützen
+onRecordUpdateRequest((e) => {
+  if (!e.hasSuperuserAuth()) {
+    const cfg = require(`${__hooks}/semih_config.js`);
+    const original = e.record.original();
+
+    // Alter und Zustimmungszeitpunkt bleiben so, wie sie bei der Registrierung gespeichert wurden
+    e.record.set("age_confirmed", original.getBool("age_confirmed"));
+    e.record.set("terms_accepted_at", original.get("terms_accepted_at"));
+
+    // Neue Version der Bedingungen akzeptieren (z. B. nach einer Änderung) -> neuer Zeitpunkt
+    const newVersion = e.record.getString("terms_version");
+    if (newVersion !== original.getString("terms_version")) {
+      if (newVersion === cfg.TERMS_VERSION) {
+        e.record.set("terms_accepted_at", new DateTime());
+      } else {
+        e.record.set("terms_version", original.getString("terms_version"));
+      }
+    }
+  }
+
+  e.next();
+}, "users");
+
+// ---------------------------------------------------------------- 3. Datenexport
+routerAdd(
+  "GET",
+  "/api/semih/export",
+  (e) => {
+    const user = e.auth;
+
+    const notes = $app.findRecordsByFilter("notes", "user = {:uid}", "created", 0, 0, {
+      uid: user.id,
+    });
+    const userData = $app.findRecordsByFilter("user_data", "user = {:uid}", "key", 0, 0, {
+      uid: user.id,
+    });
+
+    return e.json(200, {
+      app: "SemihStudio",
+      exportiert_am: new DateTime().string(),
+      konto: {
+        id: user.id,
+        email: user.email(),
+        name: user.getString("name"),
+        email_bestaetigt: user.verified(),
+        erstellt: user.getString("created"),
+        geaendert: user.getString("updated"),
+        alter_16_bestaetigt: user.getBool("age_confirmed"),
+        bedingungen_version: user.getString("terms_version"),
+        bedingungen_akzeptiert_am: user.getString("terms_accepted_at"),
+      },
+      notizen: notes.map((r) => ({
+        id: r.id,
+        text: r.getString("text"),
+        erstellt: r.getString("created"),
+        geaendert: r.getString("updated"),
+      })),
+      daten: userData.map((r) => ({
+        schluessel: r.getString("key"),
+        wert: r.get("value"),
+        erstellt: r.getString("created"),
+        geaendert: r.getString("updated"),
+      })),
+    });
+  },
+  $apis.requireAuth("users"),
+);

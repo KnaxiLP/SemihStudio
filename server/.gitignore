@@ -1,0 +1,5 @@
+# Daten und Programmdatei bleiben nur auf dem Server
+pb_data/
+pocketbase
+pocketbase.zip
+*.zip

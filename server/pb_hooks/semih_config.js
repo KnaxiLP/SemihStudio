@@ -1,0 +1,9 @@
+// Gemeinsame Einstellungen für die Server-Hooks.
+// (Wird in den Hooks per require() geladen – PocketBase führt jeden Hook isoliert aus.)
+
+module.exports = {
+  // Version der Nutzungsbedingungen/Datenschutzerklärung, der bei der Registrierung zugestimmt wird.
+  // MUSS mit LEGAL_VERSION in src/legal/operator.js übereinstimmen.
+  // Bei Änderungen an den Rechtstexten hier UND dort das Datum erhöhen.
+  TERMS_VERSION: "2026-12-21",
+};

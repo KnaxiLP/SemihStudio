@@ -1,0 +1,31 @@
+[Unit]
+Description=SemihStudio Server (PocketBase)
+Documentation=https://github.com/KnaxiLP/SemihStudio/blob/main/server/CLAUDE.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=semihstudio
+Group=semihstudio
+WorkingDirectory=/opt/semihstudio
+# Nur an localhost gebunden: von außen nur über den Cloudflare Tunnel erreichbar
+ExecStart=/opt/semihstudio/pocketbase serve --http=127.0.0.1:__PORT__ --dir=/opt/semihstudio/pb_data --hooksDir=/opt/semihstudio/pb_hooks --migrationsDir=/opt/semihstudio/pb_migrations --automigrate=false --hooksWatch=false
+Restart=always
+RestartSec=5
+LimitNOFILE=4096
+
+# Absicherung: der Dienst darf nur in sein Datenverzeichnis schreiben
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ReadWritePaths=/opt/semihstudio/pb_data
+
+[Install]
+WantedBy=multi-user.target

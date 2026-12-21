@@ -28,21 +28,25 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Release-Signatur nur, wenn ein Keystore über Umgebungsvariablen übergeben wird (siehe README / GitHub Actions).
-    def releaseKeystore = System.getenv('ANDROID_KEYSTORE_FILE')
+    // Feste Release-Signatur: Jede APK wird mit demselben Schlüssel signiert, damit Updates
+    // ohne Deinstallation klappen. Der Schlüssel (android/release-key.p12) ist mit einem starken
+    // Passwort verschlüsselt; das Passwort kommt aus der Umgebungsvariable / dem GitHub-Secret
+    // ANDROID_KEYSTORE_PASSWORD (siehe README).
+    def releaseKeystorePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
     signingConfigs {
         release {
-            if (releaseKeystore) {
-                storeFile file(releaseKeystore)
-                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
-                keyAlias System.getenv('ANDROID_KEY_ALIAS')
-                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            if (releaseKeystorePassword) {
+                storeFile rootProject.file('release-key.p12')
+                storeType 'pkcs12'
+                storePassword releaseKeystorePassword
+                keyAlias 'semihstudio'
+                keyPassword releaseKeystorePassword
             }
         }
     }
     buildTypes {
         release {
-            if (releaseKeystore) {
+            if (releaseKeystorePassword) {
                 signingConfig signingConfigs.release
             }
             minifyEnabled true

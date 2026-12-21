@@ -80,29 +80,22 @@ Die EXE ist nicht digital signiert (ein Zertifikat kostet Geld). Beim ersten Sta
 **Android – Installation:**
 Die APK auf das Handy laden, öffnen und „Installation aus unbekannten Quellen“ für den Browser/Dateimanager erlauben.
 
-**Android – Updates ohne Neuinstallation (empfohlen):**
-Ohne eigenen Schlüssel baut GitHub eine *Debug-APK*, die bei jedem Build anders signiert ist.
-Dann muss man vor einem Update die alte App deinstallieren. Mit einem eigenen Schlüssel
-(einmalig erstellen, **gut aufheben und nie veröffentlichen**) ist jede APK gleich signiert:
+**Android – Updates ohne Neuinstallation:**
+Jede APK wird mit demselben Schlüssel signiert (`android/release-key.p12`). Deshalb lässt sich
+eine neue Version einfach über die alte installieren, und alle Daten bleiben erhalten.
+Der Schlüssel liegt **verschlüsselt** im Repo (AES-256, 40-stelliges Zufallspasswort).
+Das Passwort selbst steht nur als GitHub-Secret bereit:
 
-```bash
-keytool -genkeypair -v -keystore semihstudio.keystore -alias semihstudio -keyalg RSA -keysize 2048 -validity 10000
-```
-
-```bash
-base64 -w0 semihstudio.keystore
-```
-
-Dann im Repo unter **Settings → Secrets and variables → Actions** diese vier Secrets anlegen:
-
-| Secret | Inhalt |
-|---|---|
-| `ANDROID_KEYSTORE_BASE64` | Ausgabe des `base64`-Befehls |
-| `ANDROID_KEYSTORE_PASSWORD` | Passwort des Keystores |
-| `ANDROID_KEY_ALIAS` | `semihstudio` |
-| `ANDROID_KEY_PASSWORD` | Passwort des Schlüssels |
-
-Ab dann baut GitHub automatisch eine signierte Release-APK.
+- Im Repo unter **Settings → Secrets and variables → Actions → New repository secret**
+  - Name: `ANDROID_KEYSTORE_PASSWORD`
+  - Wert: das Passwort
+- **Das Passwort gut aufheben** (z. B. im Passwort-Manager). Ohne Passwort ist der Schlüssel
+  unbrauchbar, und alle müssten die App einmal neu installieren.
+- Fehlt das Secret, baut GitHub nur eine *Debug-APK*. Die ist bei jedem Build anders signiert,
+  dann ist vor jedem Update eine Neuinstallation nötig. Ein Release (Tag `v*`) bricht in dem Fall ab.
+- Wer vorher schon eine Debug-APK installiert hatte, muss **einmalig** deinstallieren und neu
+  installieren. Danach klappen alle Updates direkt.
+- Die Versionsnummer in `package.json` darf nie kleiner werden, Android blockiert sonst das Update.
 
 ## Lizenz
 

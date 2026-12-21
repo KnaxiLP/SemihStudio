@@ -74,25 +74,30 @@ jobs:
       - name: APK bauen
         working-directory: android
         env:
-          # Optional: Für eine dauerhaft gleich signierte APK (Updates ohne Neuinstallation)
-          # diese Secrets im Repo hinterlegen – siehe README.
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          # Passwort für den festen Signaturschlüssel android/release-key.p12 (GitHub-Secret, siehe README).
+          # Damit ist jede APK gleich signiert -> Updates ohne Deinstallation.
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           VERSION=$(node -p "require('../package.json').version")
           mkdir -p ../release
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-            export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
+          if [ -n "$ANDROID_KEYSTORE_PASSWORD" ]; then
             ./gradlew assembleRelease --no-daemon
-            cp app/build/outputs/apk/release/app-release.apk "../release/SemihStudio-${VERSION}.apk"
+            APK="../release/SemihStudio-${VERSION}.apk"
+            cp app/build/outputs/apk/release/app-release.apk "$APK"
           else
+            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+              echo "::error::Secret ANDROID_KEYSTORE_PASSWORD fehlt – ein Release braucht eine signierte APK (siehe README)."
+              exit 1
+            fi
+            echo "::warning::Secret ANDROID_KEYSTORE_PASSWORD fehlt – baue Debug-APK. Updates erfordern dann eine Neuinstallation (siehe README)."
             ./gradlew assembleDebug --no-daemon
-            cp app/build/outputs/apk/debug/app-debug.apk "../release/SemihStudio-${VERSION}-debug.apk"
+            APK="../release/SemihStudio-${VERSION}-debug.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "$APK"
           fi
+          # Signatur anzeigen (zur Kontrolle im Log)
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)"
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk

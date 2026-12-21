@@ -1,0 +1,144 @@
+name: Server-Überwachung
+
+# Prüft alle 30 Minuten, ob der SemihStudio-Server erreichbar ist und frische Backups hat
+# (GET /api/semih/status, siehe server/pb_hooks/semihstudio.pb.js).
+# Bei einem Problem öffnet sich ein Issue „Server-Alarm“ → GitHub schickt dir eine E-Mail.
+# Sobald alles wieder läuft, wird das Issue automatisch geschlossen.
+#
+# Test: Actions → „Server-Überwachung“ → „Run workflow“ → „Test-Alarm“ anhaken.
+# Hinweis: GitHub pausiert zeitgesteuerte Abläufe, wenn 60 Tage lang nichts am Repo passiert
+# (vorher kommt eine E-Mail mit einem Knopf zum Weiterlaufen-Lassen).
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      test_alarm:
+        description: 'Test-Alarm auslösen (öffnet ein Issue, der nächste Lauf schließt es wieder)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: server-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Server prüfen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .env
+          sparse-checkout-cone-mode: false
+
+      - name: Server und Backups prüfen
+        id: check
+        env:
+          TEST_ALARM: ${{ inputs.test_alarm == true }}
+        run: |
+          URL="$(grep -oP '^VITE_API_URL=\K.*' .env | tr -d '[:space:]' || true)"
+          if [ -z "$URL" ]; then
+            echo "Keine Server-Adresse in .env – nichts zu prüfen."
+            echo "problem=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+
+          # Bis zu 3 Versuche mit je 1 Minute Abstand (kurze Aussetzer, z. B. Tunnel-Neustart, ignorieren)
+          BODY=""
+          for attempt in 1 2 3; do
+            CODE="$(curl -s -o status.json -w '%{http_code}' --max-time 20 "$URL/api/semih/status" || true)"
+            if [ "$CODE" = "200" ]; then BODY="$(cat status.json)"; break; fi
+            # Server noch ohne Status-Abfrage (vor dem nächsten Server-Update): dann nur „läuft er?“
+            if [ "$CODE" = "404" ] && curl -fs -o /dev/null --max-time 20 "$URL/api/health"; then
+              BODY='{"status":"ok","backupOk":null,"backupCopyOk":null}'
+              echo "::notice::Server hat noch keine Status-Abfrage – Backups werden erst nach dem Server-Update geprüft."
+              break
+            fi
+            echo "Versuch $attempt: HTTP $CODE"
+            if [ "$attempt" -lt 3 ]; then sleep 60; fi
+          done
+
+          PROBLEMS=()
+          if [ -z "$BODY" ]; then
+            PROBLEMS+=("Server nicht erreichbar")
+            # 000 = keine Verbindung/Zeitüberschreitung, 502/530 = Tunnel erreicht den Pi nicht,
+            # 403 = Cloudflare blockiert die Abfrage (Bot-Schutz) – dann läuft der Server evtl. trotzdem
+            echo "Letzte Antwort: HTTP $CODE" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Antwort: $BODY"
+            if [ "$(jq -r '.backupOk' <<< "$BODY")" = "false" ]; then
+              PROBLEMS+=("Kein Backup in den letzten 30 Stunden")
+            fi
+            if [ "$(jq -r '.backupCopyOk' <<< "$BODY")" = "false" ]; then
+              PROBLEMS+=("Backup-Kopie auf dem USB-Stick älter als 30 Stunden")
+            fi
+          fi
+          if [ "$TEST_ALARM" = "true" ]; then PROBLEMS+=("Test-Alarm (von Hand ausgelöst)"); fi
+
+          PROBLEM="$(printf '%s; ' "${PROBLEMS[@]}")"
+          PROBLEM="${PROBLEM%; }"
+          echo "problem=$PROBLEM" >> "$GITHUB_OUTPUT"
+          if [ -n "$PROBLEM" ]; then
+            echo "::warning::$PROBLEM"
+            echo "### 🚨 $PROBLEM" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### ✅ Server läuft, Backups aktuell" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Alarm-Issue öffnen oder schließen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          PROBLEM: ${{ steps.check.outputs.problem }}
+          URL: ${{ steps.check.outputs.url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          LABEL="Server-Alarm"
+          gh api "repos/$REPO/labels" -f name="$LABEL" -f color=d73a4a \
+            -f description="Automatisch von der Server-Überwachung" > /dev/null 2>&1 || true
+          OPEN="$(gh api "repos/$REPO/issues?state=open&labels=$LABEL&per_page=1" --jq '.[0].number // empty')"
+          NOW="$(TZ=Europe/Berlin date '+%d.%m.%Y %H:%M')"
+
+          if [ -n "$PROBLEM" ]; then
+            TITLE="🚨 Server-Alarm: $PROBLEM"
+            if [ -z "$OPEN" ]; then
+              BODY="$(printf '%s\n' \
+                "@$OWNER Die Server-Überwachung meldet ein Problem (seit $NOW Uhr):" \
+                "" \
+                "**$PROBLEM**" \
+                "" \
+                "Server: $URL" \
+                "" \
+                "**Was tun?**" \
+                "- Läuft der Raspberry Pi, hat er Strom und Internet?" \
+                "- Auf dem Pi: \`systemctl status semihstudio cloudflared --no-pager\`" \
+                "- Backup-Kopie: Ist der USB-Stick eingesteckt? \`sudo systemctl status semihstudio-backup-kopie --no-pager\`" \
+                "- Oder Claude auf dem Pi starten (\`cd ~/SemihStudio/server && claude\`) und schreiben:" \
+                "  *„Die Server-Überwachung meldet: $PROBLEM. Prüfe das nach CLAUDE.md (Fehlersuche).“*" \
+                "" \
+                "Dieses Issue schließt sich automatisch, sobald wieder alles läuft." \
+                "" \
+                "[Prüflauf ansehen]($RUN_URL)")"
+              gh api "repos/$REPO/issues" -f title="$TITLE" -f body="$BODY" -f "labels[]=$LABEL" --jq '.html_url'
+            else
+              OLD_TITLE="$(gh api "repos/$REPO/issues/$OPEN" --jq '.title')"
+              if [ "$OLD_TITLE" != "$TITLE" ]; then
+                gh api -X PATCH "repos/$REPO/issues/$OPEN" -f title="$TITLE" > /dev/null
+                gh api "repos/$REPO/issues/$OPEN/comments" -f body="Neuer Stand ($NOW Uhr): **$PROBLEM** – [Prüflauf]($RUN_URL)" > /dev/null
+              fi
+              echo "Alarm-Issue #$OPEN ist schon offen."
+            fi
+          elif [ -n "$OPEN" ]; then
+            gh api "repos/$REPO/issues/$OPEN/comments" -f body="✅ Wieder alles in Ordnung ($NOW Uhr) – [Prüflauf]($RUN_URL)" > /dev/null
+            gh api -X PATCH "repos/$REPO/issues/$OPEN" -f state=closed -f state_reason=completed > /dev/null
+            echo "Alarm-Issue #$OPEN geschlossen."
+          fi

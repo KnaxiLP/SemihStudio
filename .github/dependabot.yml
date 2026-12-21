@@ -1,0 +1,35 @@
+# Dependabot: schlägt Updates für die verwendeten Bibliotheken als Pull Request vor.
+# - Sicherheits-Updates kommen sofort (unabhängig vom Zeitplan unten).
+# - Normale Updates kommen gesammelt montags, damit es nicht zu viele PRs werden.
+# Jeder PR baut Website, APK und EXE – wenn alles grün ist, kann er gemergt werden.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "Abhängigkeiten"
+    groups:
+      # Capacitor-Pakete müssen immer dieselbe Version haben -> immer gemeinsam.
+      capacitor:
+        patterns: ["@capacitor/*"]
+      # Alle kleinen Updates (Fehlerbehebungen, neue Funktionen) in einem PR.
+      kleine-updates:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "GitHub Actions"
+    groups:
+      actions:
+        patterns: ["*"]

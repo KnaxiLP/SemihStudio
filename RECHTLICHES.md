@@ -30,13 +30,23 @@ SemihStudio läuft im **privaten Modus** (`PRIVATE_MODE = true` in `src/legal/op
 - Ein Konto kann nur erstellen, wer den **Einladungscode** hat (steht auf dem Pi in
   `/etc/semihstudio/semihstudio.env`, siehe `server/CLAUDE.md`).
 - Kostenlos, keine Werbung, keine Einnahmen.
-- Kein Impressum, keine Anschrift. Datenschutzerklärung und Nutzungsbedingungen nennen nur
-  **Name und E-Mail**.
+- Kein Impressum, keine Anschrift. Datenschutzerklärung und Nutzungsbedingungen nennen nur eine
+  **E-Mail-Adresse** – und, wenn du willst, deinen Namen (siehe unten).
 
 **Hintergrund:** Ein Impressum mit Anschrift verlangen § 5 DDG (für geschäftsmäßige Angebote) und
 § 18 Medienstaatsvertrag (für alles, was nicht nur persönlichen oder familiären Zwecken dient). Ein
 kostenloses Hobbyprojekt nur für Familie und Freunde fällt unter keins von beiden. Der Einladungscode
 sorgt dafür, dass das auch so bleibt.
+
+**Name – freiwillig im privaten Modus:** Du kannst `name` in `operator.js` leer lassen (dann steht dort
+„der private Betreiber von SemihStudio“) oder nur deinen Vornamen eintragen. Warum das vertretbar ist:
+Die DSGVO gilt nicht für Datenverarbeitung „zur Ausübung ausschließlich persönlicher oder familiärer
+Tätigkeiten“ (Art. 2 Abs. 2 lit. c DSGVO, die „Haushaltsausnahme“) – ein Dienst nur für persönlich
+eingeladene Familie und Freunde, die dich ohnehin kennen, fällt darunter. Die Datenschutzerklärung ist dann
+freiwillig und trotzdem sinnvoll. Ehrlich gesagt: Wie weit die Haushaltsausnahme reicht, ist nicht
+abschließend geklärt. Je größer und unpersönlicher der Kreis wird, desto eher gilt die DSGVO voll – und die
+verlangt den Namen des Verantwortlichen (Art. 13 Abs. 1 lit. a). Faustregel: **Kennt jemand mit Konto dich
+nicht persönlich, gehört dein voller Name hinein.** Im öffentlichen Modus ist er ohnehin Pflicht.
 
 **Damit das so bleibt:**
 
@@ -51,7 +61,8 @@ sorgt dafür, dass das auch so bleibt.
 
 1. `PRIVATE_MODE = false` in `src/legal/operator.js` **und** `PRIVATE_MODE: false` in
    `server/pb_hooks/semih_config.js` (der Build auf GitHub prüft, dass beide gleich sind)
-2. **Ladungsfähige Anschrift** in `operator.js` eintragen (`street`, `city`) – kein Postfach.
+2. **Vor- und Nachname** (`name`) und **ladungsfähige Anschrift** in `operator.js` eintragen
+   (`street`, `city`) – kein Postfach.
    Ohne Privatadresse: ein Impressum-Service mit c/o-Anschrift (ca. 3–10 € im Monat). Er muss dort
    auch offizielle Post (Einschreiben, Gerichtspost) annehmen und dich sofort informieren.
 3. Datum der Rechtstexte erhöhen (Punkt 10), App-Version erhöhen und den Server auf dem Pi
@@ -66,10 +77,10 @@ sorgt dafür, dass das auch so bleibt.
 
 In [`src/legal/operator.js`](src/legal/operator.js) alles in `[eckigen Klammern]` ersetzen:
 
-- **Vor- und Nachname**
 - **E-Mail-Adresse**, unter der du schnell erreichbar bist (gern eine eigene nur für SemihStudio)
 - **E-Mail-Versanddienst** (siehe Punkt 4)
 - **Datenschutz-Aufsichtsbehörde** deines Bundeslandes
+- Name: im privaten Modus **freiwillig** (leer oder nur Vorname), im öffentlichen Modus Pflicht (siehe oben)
 - Anschrift: **nur im öffentlichen Modus** (siehe oben)
 
 Solange Platzhalter drin sind, zeigen die Rechtsseiten einen gelben Warnhinweis, und der Build auf GitHub

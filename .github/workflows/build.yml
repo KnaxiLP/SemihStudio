@@ -37,7 +37,11 @@ jobs:
       - name: Rechtstexte prüfen
         run: |
           if grep -qE "'\[[^]]+\]" src/legal/operator.js; then
-            echo "::warning file=src/legal/operator.js::Betreiberangaben (Name, E-Mail usw.) sind noch nicht ausgefüllt – siehe RECHTLICHES.md"
+            echo "::warning file=src/legal/operator.js::Betreiberangaben (E-Mail usw.) sind noch nicht ausgefüllt – siehe RECHTLICHES.md"
+          fi
+          # Im öffentlichen Modus sind Name und Anschrift Pflicht (Impressum)
+          if grep -q "PRIVATE_MODE = false" src/legal/operator.js && grep -qE "^ *(name|street|city): '',?" src/legal/operator.js; then
+            echo "::warning file=src/legal/operator.js::Öffentlicher Modus: Name und Anschrift (name, street, city) müssen ausgefüllt sein – siehe RECHTLICHES.md"
           fi
           # Privater Modus (Einladungscode, kein Impressum) muss in App und Server gleich eingestellt sein
           APP_PRIVATE=$(grep -oP "PRIVATE_MODE = \K(true|false)" src/legal/operator.js || true)

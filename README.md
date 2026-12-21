@@ -30,8 +30,8 @@ server/              Server für Konten + Online-Speicher (Raspberry Pi)
   AUFTRAG.md         Deine Anleitung + fertiger Auftrag für Claude auf dem Pi
   CLAUDE.md          Einrichtungs-Anleitung für Claude auf dem Pi
   pb_migrations/     Datenbank-Schema
-  pb_hooks/          Server-Logik (Zustimmung, Datenexport, Admin-Schutz)
-  scripts/install.sh Installation/Update auf dem Pi
+  pb_hooks/          Server-Logik (Zustimmung, Datenexport, Admin-Schutz, Status)
+  scripts/           install.sh (Installation/Update), backup-kopie.sh, backup-test.sh
 RECHTLICHES.md       Checkliste: was du rechtlich noch tun musst
 index.html           Einstiegsseite
 public/              Statische Dateien (Logo usw.)
@@ -39,7 +39,8 @@ electron/            Windows-/Desktop-Hülle (Electron)
 android/             Android-Projekt (Capacitor)
 assets/              Quellbilder für Android-Icon und Splash-Screen
 build/icon.png       Icon für die Windows-EXE
-.github/workflows/   Automatischer Build für Web, Android und Windows
+.github/workflows/   Automatischer Build (Web, Android, Windows) + Server-Überwachung
+.github/dependabot.yml  Automatische Update-Vorschläge für Bibliotheken
 ```
 
 ## Server auf dem Raspberry Pi einrichten
@@ -51,11 +52,28 @@ Kurz: Auf dem Pi (64-Bit, mind. 4 GB RAM, Cloudflare Tunnel läuft) Claude Code 
 PocketBase als Systemdienst, legt das Admin-Konto an, verbindet den Cloudflare Tunnel und führt dich durch
 E-Mail-Versand und Backups – nach der Anleitung in [`server/CLAUDE.md`](server/CLAUDE.md).
 
+Danach einmal **„Auftrag 2 – Wartung & Absicherung“** aus `AUFTRAG.md` ausführen: tägliche Backup-Kopie auf
+USB-Stick, automatische Sicherheitsupdates und ein Test, ob sich Backups zurückspielen lassen.
+
 Server später aktualisieren:
 
 ```bash
 cd ~/SemihStudio && git pull && sudo ./server/scripts/install.sh
 ```
+
+### Überwachung und Updates für Bibliotheken
+
+- **Server-Überwachung** (`.github/workflows/server-check.yml`): GitHub fragt alle 30 Minuten
+  `/api/semih/status` auf dem Server ab. Ist der Server nicht erreichbar oder sind die Backups älter als
+  30 Stunden, öffnet sich ein Issue **„🚨 Server-Alarm“** und du bekommst eine E-Mail. Läuft alles wieder,
+  schließt es sich von selbst. Ausprobieren: Actions → „Server-Überwachung“ → „Run workflow“ → „Test-Alarm“.
+  GitHub pausiert geplante Workflows nach 60 Tagen ohne Änderungen im Repo – dann kommt eine E-Mail, und du
+  schaltest ihn unter Actions mit „Enable workflow“ wieder ein.
+- **Dependabot** (`.github/dependabot.yml`): schlägt Updates für Bibliotheken (Electron, Capacitor, Vite …)
+  als Pull Request vor – Sicherheits-Updates sofort, alles andere gesammelt montags. Jeder PR baut Website,
+  APK und EXE; sind alle Builds grün, kannst du ihn mergen (oder einer Claude-Session sagen, dass sie es tun
+  soll). Damit Sicherheits-Updates kommen, unter **Settings → Code security** „Dependabot alerts“ und
+  „Dependabot security updates“ einschalten.
 
 **Sicherheit:** Der Server lauscht nur auf `127.0.0.1`, es werden keine Ports im Router geöffnet.
 Admin-Oberfläche und Admin-Login sind über das Internet gesperrt (nur lokal am Pi bzw. per SSH-Weiterleitung).
@@ -66,7 +84,8 @@ Passwort-Raten und Spam werden durch Rate-Limits gebremst.
 SemihStudio läuft im **privaten Modus**: Konten gibt es nur mit Einladungscode (für Familie und Freunde),
 kostenlos und ohne Werbung – deshalb ist **kein Impressum** nötig. Datenschutzerklärung und
 Nutzungsbedingungen sind in der App (Fußzeile) und auf der Website.
-**Bevor echte Nutzer kommen**, musst du Name und E-Mail eintragen und ein paar Dinge erledigen – siehe
+**Bevor echte Nutzer kommen**, musst du deine E-Mail-Adresse eintragen (Name ist freiwillig) und ein paar
+Dinge erledigen – siehe
 [`RECHTLICHES.md`](RECHTLICHES.md), dort steht auch, wann doch ein Impressum Pflicht wird.
 Die Texte sind Vorlagen, keine Rechtsberatung.
 

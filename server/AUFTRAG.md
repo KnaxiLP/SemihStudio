@@ -101,7 +101,7 @@ Zum Schluss sag mir: die öffentliche Server-Adresse, wie ich den Einladungscode
   pflegt. Dort wird sie eingetragen, und es entsteht eine neue Version von Website, APK und EXE.
 - **Admin-Zugang**: steht in `~/semihstudio-admin.txt` → in deinen Passwort-Manager übernehmen, dann die
   Datei löschen (Claude sagt dir, wie).
-- **Einladungscode** für Familie und Freunde – anzeigen mit:
+- **Einladungscode** für die Leute im Team – anzeigen mit:
 
   ```bash
   sudo cat /etc/semihstudio/semihstudio.env
@@ -116,11 +116,13 @@ Profil, E-Mail ändern, überall abmelden) und sichert ihn ab. Dauer: etwa 15–
 Danach in der App einmal ab- und wieder anmelden und den neuen Nutzungsbedingungen zustimmen.
 
 1. Per SSH verbinden (Schritt 1 oben)
-2. Claude starten: `cd ~/SemihStudio/server && claude`
+2. Neuen Stand holen und Claude starten (sonst liest Claude die alte Anleitung):
+   `cd ~/SemihStudio && git pull && cd server && claude`
 3. Diesen Text komplett einfügen:
 
 ```text
-Bitte führe auf diesem Pi „Wartung & Absicherung“ aus CLAUDE.md durch, der Reihe nach:
+Bitte führe auf diesem Pi „Wartung & Absicherung“ aus CLAUDE.md durch. Die Datei wurde gerade per git pull
+aktualisiert – lies sie bitte zuerst komplett. Dann der Reihe nach:
 
 1. W1: Server auf den neuesten Stand bringen. Lokale Änderungen im Repo nicht verwerfen, sondern mir zeigen.
 2. W2 überspringen – ich habe keinen USB-Stick.

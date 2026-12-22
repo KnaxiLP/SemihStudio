@@ -81,7 +81,7 @@ export function datenschutzHtml() {
 
     <h3>2. Das Wichtigste in Kürze</h3>
     <ul>
-      ${PRIVATE_MODE ? '<li>SemihStudio ist ein <strong>privates, kostenloses Hobbyprojekt</strong>. Konten gibt es nur auf persönliche Einladung.</li>' : ''}
+      ${PRIVATE_MODE ? '<li>SemihStudio ist ein <strong>privates, kostenloses Projekt</strong>: Der Betreiber stellt die App einem Freund und dessen Team zur Verfügung, damit sie gemeinsam ihre Aufträge verwalten können. Konten gibt es nur auf persönliche Einladung.</li>' : ''}
       <li>Mit SemihStudio verwaltet ein <strong>Team</strong> gemeinsam Aufträge. Alle Konten im Team sehen alle Aufträge – einschließlich der Angaben zu Kunden und Preisen.</li>
       <li>Wir speichern deine E-Mail-Adresse und die Aufträge auf unserem Server, damit das Team sie auf allen Geräten hat. <strong>Angehängte Dateien und Fotos werden nicht hochgeladen</strong> – sie bleiben auf deinem Gerät.</li>
       <li>Wir verwenden <strong>keine Werbung, kein Tracking, keine Analyse-Tools und keine Cookies</strong>. Wir verkaufen keine Daten.</li>
@@ -159,7 +159,9 @@ export function datenschutzHtml() {
     <p>
       <strong>Daten von Kunden:</strong> In Aufträgen können Angaben über Kunden stehen (z. B. Name, Telefonnummer,
       E-Mail-Adresse). Sie werden nur für die Durchführung des jeweiligen Auftrags verwendet
-      (Art. 6 Abs. 1 lit. b DSGVO) und gelöscht, wenn der Auftrag gelöscht wird.
+      (Art. 6 Abs. 1 lit. b DSGVO) und gelöscht, wenn der Auftrag gelöscht wird. Welche Kundendaten eingetragen
+      werden, entscheidet die Leitung des Teams, für deren Aufträge ihr arbeitet; sie ist dafür gegenüber ihren
+      Kunden verantwortlich und informiert sie darüber. Der Betreiber stellt dafür nur die Technik bereit.
     </p>
     <p>
       Löschst du dein Konto, bleiben die Aufträge für das Team erhalten; der Verweis auf dich wird entfernt, deine
@@ -169,8 +171,9 @@ export function datenschutzHtml() {
     </p>
     <p>
       Die Übertragung ist verschlüsselt; auf dem Server liegen die Inhalte jedoch nicht Ende-zu-Ende-verschlüsselt.
-      Der Betreiber hat als Administrator technisch Zugriff, sieht sich Inhalte aber nur an, wenn das zur Behebung
-      technischer Störungen, zur Prüfung einer Meldung über rechtswidrige Inhalte oder aufgrund einer
+      Der Betreiber hat als Administrator technisch Zugriff auf alle Daten auf dem Server und sieht im Admin-Panel
+      die Übersicht über alle Aufträge (siehe Abschnitt 5). Darüber hinaus sieht er sich Inhalte nur an, wenn das
+      zur Behebung technischer Störungen, zur Prüfung einer Meldung über rechtswidrige Inhalte oder aufgrund einer
       gesetzlichen Pflicht erforderlich ist.
     </p>
 
@@ -285,8 +288,9 @@ export function nutzungsbedingungenHtml() {
       (Kontakt: ${mail()}) – im Folgenden „wir“.
     </p>
     ${PRIVATE_MODE ? `<p>
-      SemihStudio ist ein privates, nicht-kommerzielles Hobbyprojekt für einen persönlich eingeladenen
-      Personenkreis (Familie und Freunde). Es gibt keine Werbung und keine kostenpflichtigen Leistungen.
+      SemihStudio ist ein privates, nicht-kommerzielles Projekt: Wir stellen die App kostenlos einem Freund und
+      dessen Team zur Verfügung, damit sie gemeinsam ihre Aufträge verwalten können. Konten gibt es nur für
+      persönlich eingeladene Personen. Es gibt keine Werbung und keine kostenpflichtigen Leistungen.
     </p>` : ''}
 
     <h3>§ 2 Leistungen</h3>

@@ -98,7 +98,7 @@ Passwort-Raten und Spam werden durch Rate-Limits gebremst.
 
 ## Rechtliches
 
-SemihStudio läuft im **privaten Modus**: Konten gibt es nur mit Einladungscode (für Familie und Freunde),
+SemihStudio läuft im **privaten Modus**: Konten gibt es nur mit Einladungscode (für einen Freund und sein Team),
 kostenlos und ohne Werbung – deshalb ist **kein Impressum** nötig. Datenschutzerklärung und
 Nutzungsbedingungen sind in der App (Fußzeile) und auf der Website.
 **Bevor echte Nutzer kommen**, musst du deine E-Mail-Adresse eintragen (Name ist freiwillig) und ein paar

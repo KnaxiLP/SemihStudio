@@ -50,7 +50,7 @@ export const SUPERVISORY_AUTHORITY = '[Datenschutz-Aufsichtsbehörde deines Bund
 // vorhandene Daten für neue Zwecke genutzt werden – dann werden alle gebeten, erneut zuzustimmen.
 // MUSS mit TERMS_VERSION in server/pb_hooks/semih_config.js übereinstimmen, und der Server muss
 // gleichzeitig aktualisiert werden (sonst schlägt die Registrierung fehl) – siehe RECHTLICHES.md, Punkt 10.
-export const LEGAL_VERSION = '2026-12-22';
+export const LEGAL_VERSION = '2026-12-22-2';
 export const LEGAL_DATE = '22. Dezember 2026';
 
 /** true, solange noch Platzhalter in [eckigen Klammern] stehen (oder im öffentlichen Modus Name/Anschrift fehlen). */

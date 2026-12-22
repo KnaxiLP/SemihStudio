@@ -184,9 +184,19 @@ export function initials(user) {
 }
 
 // ---------------------------------------------------------------- Admin
+// Verwaltung für Admin und Teamleitung (was wer darf, prüft der Server – siehe semihstudio.pb.js, Punkt 6)
+const userPath = (id, action = '') => `/api/semih/admin/users/${encodeURIComponent(id)}${action}`;
 export const admin = {
   overview: () => pb.send('/api/semih/admin/overview', {}),
   renewInviteCode: () => pb.send('/api/semih/admin/invite-code', { method: 'POST' }),
-  deleteUser: (id) =>
-    pb.send(`/api/semih/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  deleteUser: (id) => pb.send(userPath(id), { method: 'DELETE' }),
+  approve: (id) => pb.send(userPath(id, '/approve'), { method: 'POST' }),
+  removeFromTeam: (id) => pb.send(userPath(id, '/remove'), { method: 'POST' }),
+  setLead: (id, lead) => pb.send(userPath(id, '/role'), { method: 'POST', body: { lead } }),
+  // Hilfe bei Problemen mit dem Konto: dieselben E-Mails, die man auch selbst anfordern kann
+  resendVerification: (email) => pb.collection('users').requestVerification(email),
+  sendPasswordReset: (email) => pb.collection('users').requestPasswordReset(email),
 };
+
+/** Wie viele Konten warten auf die Freischaltung? (für das Zähler-Abzeichen im Menü) */
+export const pendingApprovals = (users) => users.filter((u) => u.verified && u.approved === false && !u.admin);

@@ -1257,3 +1257,80 @@ details.sub[open] summary {
 .footer a {
   color: var(--muted);
 }
+
+/* ------------------------------------------------------------------ Rollen: Zähler, Teamleitung, Knöpfe je Konto */
+.nav-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.35em;
+  height: 1.35em;
+  padding: 0 0.35em;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.nav-badge[hidden] {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .main-nav a {
+    position: relative;
+  }
+
+  .main-nav a span.nav-badge {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 6px);
+    margin: 0;
+    font-size: 0.68rem;
+  }
+}
+
+.tag.lead:not(.ok):not(.warn) {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.role-hint {
+  margin: -8px 0 12px;
+}
+
+.user-list li {
+  flex-wrap: wrap;
+}
+
+.user-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.user-actions:empty {
+  display: none;
+}
+
+.user-list li.empty {
+  border-style: dashed;
+}
+
+@media (max-width: 640px) {
+  .user-actions {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+}
+
+.help-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+}

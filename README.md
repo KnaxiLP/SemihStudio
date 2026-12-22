@@ -24,7 +24,7 @@ Was die App kann:
 | Dateien | Fotos/Dateien an Aufträge hängen – bleiben **auf dem Gerät**, das Team sieht „liegt auf dem Handy von …“ |
 | Konto | Registrieren mit Einladungscode/-link, Anmelden, E-Mail bestätigen, Passwort vergessen/ändern, E-Mail-Adresse ändern, auf allen Geräten abmelden, Daten herunterladen, Konto löschen |
 | Profil | Anzeigename, Profilbild (wird auf dem Gerät verkleinert, nur für dich sichtbar) |
-| Admin-Panel | Übersicht (offen, überfällig, unbezahlt, Einnahmen, wer hat was), CSV-Export, Team verwalten, Einladungslink – für Konten mit der E-Mail eines Server-Admins |
+| Verwaltung | **Admin** (Konto mit der E-Mail eines Server-Admins, macht die Technik, darf alles) und **Teamleitung** (bestimmt der Admin): Übersicht (offen, überfällig, unbezahlt, Einnahmen, wer hat was), CSV-Export, neue Konten freischalten/ablehnen, Leute aus dem Team nehmen, Einladungslink. Nur Admin: Konten löschen, Teamleitung bestimmen, Technik (Server-Status, Gerät, Hilfe bei Problemen) |
 | Offline | Online-Daten auch ohne Internet ansehen und ändern, wird automatisch synchronisiert (`src/sync.js`); die Website startet offline |
 | Updates | Android und Windows aktualisieren sich selbst |
 

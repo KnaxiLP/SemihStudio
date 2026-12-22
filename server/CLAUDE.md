@@ -32,6 +32,9 @@ Cloudflare  ──►  cloudflared (Tunnel, läuft schon auf dem Pi)
   App unter „Konto → Admin“ angezeigt und erneuert (Schritt 3b).
 - **Admin in der App:** Wer in der App mit derselben (bestätigten) E-Mail-Adresse angemeldet ist wie ein
   Admin-Konto des Servers (Superuser), bekommt in der App den Admin-Bereich (Schritt 3c).
+- **Teamleitung + Freischaltung:** Neue Konten sehen die Aufträge erst, wenn die Teamleitung oder der Admin sie
+  in der App freischaltet (Feld `approved` im Konto). Die Teamleitung (`role = "lead"`) bestimmt der Admin in der
+  App unter Admin → Team. Beide bekommen eine E-Mail, wenn jemand wartet. Nichts davon am Server einstellen.
 - **Überwachung von außen:** GitHub prüft alle 30 Minuten `https://<adresse>/api/semih/status` und öffnet bei
   Problemen ein Issue „🚨 Server-Alarm“ (Workflow `.github/workflows/server-check.yml`, siehe „Wartung“).
 - Dateien in diesem Ordner: `scripts/install.sh` (installieren/aktualisieren), `semihstudio.service`
@@ -278,7 +281,9 @@ cd ~/SemihStudio && git status --short && git pull && sudo ./server/scripts/inst
   `backupOk`: `true` = jüngstes Backup jünger als 30 Stunden, `false` = zu alt/keins,
   `null` = Server ist frisch installiert, erstes Backup steht noch aus.
   `backupCopyOk`: wie oben für die Kopie auf dem USB-Stick, `null` = keine Kopie eingerichtet (W2).
-  `apiVersion`: `3` = Server ist aktuell (`2` = ohne Aufträge, `1` bzw. 404 = noch älter → W1 erneut).
+  `apiVersion`: `4` = Server ist aktuell (`3` = ohne Teamleitung/Freischaltung, `2` = ohne Aufträge,
+  `1` bzw. 404 = noch älter → W1 erneut). Beim Update auf 4 werden alle schon bestätigten Konten automatisch
+  freigeschaltet.
   Danach in der App einmal ab- und wieder anmelden und den neuen Nutzungsbedingungen zustimmen.
 
 ### W2 – Backup-Kopie auf USB-Stick (optional)
@@ -393,8 +398,10 @@ wieder an → unter „Konto“ steht „Admin“ → „Admin-Bereich öffnen�
 | Von außen nicht erreichbar | `systemctl status cloudflared`, Hostname/Ziel im Tunnel, `curl http://127.0.0.1:8090/api/health` lokal |
 | „Neue Konten sind gerade nicht möglich“ | Kein Code eingerichtet → in der App: Admin-Bereich → „Neuen Code erzeugen“. Ohne App-Admin: `sudo ./server/scripts/install.sh` erneut ausführen (erzeugt einen Start-Code) |
 | „Der Einladungscode stimmt nicht“ | Aktuellen Code in der App unter Admin-Bereich prüfen (der Code in der `.env` ist nur der Start-Code und evtl. veraltet) |
-| Kein „Admin“ in der App | E-Mail des App-Kontos bestätigt und gleich einem Superuser? (Schritt 3c). `curl -s http://127.0.0.1:8090/api/semih/status` muss `"apiVersion":2` zeigen, sonst W1. In der App ab- und wieder anmelden |
+| Kein „Admin“ in der App | E-Mail des App-Kontos bestätigt und gleich einem Superuser? (Schritt 3c). `curl -s http://127.0.0.1:8090/api/semih/status` muss `"apiVersion":4` zeigen, sonst W1. In der App ab- und wieder anmelden |
 | App: „Kommt mit dem nächsten Server-Update“ | Server noch alt → W1 |
+| Neues Konto sieht keine Aufträge („Warte auf die Freischaltung“) | Absicht: Teamleitung oder Admin schaltet es in der App unter Admin → Team frei. Notfalls im Admin-Bereich des Servers (Schritt 5) unter Collections → users beim Konto `approved` anhaken |
+| Teamleitung/Admin bekommt keine Mail „wartet auf Freischaltung“ | Mail-Einstellungen prüfen (Admin → Settings → Mail settings → Test-E-Mail), Logs: `journalctl -u semihstudio -n 100 --no-pager` (Eintrag „E-Mail nicht gesendet“) |
 | Registrierung schlägt fehl („Bitte stimme … zu“) | `TERMS_VERSION` in `pb_hooks/semih_config.js` muss zu `LEGAL_VERSION` in `src/legal/operator.js` passen |
 | Keine E-Mails | Admin → Settings → Mail settings → Test-E-Mail; Logs: Admin → Logs |
 | „Zu viele Versuche“ | Absichtlicher Schutz (Rate-Limits, Admin → Settings → Rate limiting). Kurz warten. |

@@ -120,9 +120,18 @@ export function datenschutzHtml() {
       <li>dein Passwort – nur verschlüsselt (als sogenannter Hash), wir können es nicht im Klartext lesen,</li>
       <li>ob deine E-Mail-Adresse bestätigt ist,</li>
       <li>Zeitpunkt der Registrierung und letzten Änderung,</li>
-      <li>deine Bestätigung, mindestens 16 Jahre alt zu sein, sowie Zeitpunkt und Version deiner Zustimmung zu den Nutzungsbedingungen (als Nachweis).</li>
+      <li>deine Bestätigung, mindestens 16 Jahre alt zu sein, sowie Zeitpunkt und Version deiner Zustimmung zu den Nutzungsbedingungen (als Nachweis),</li>
+      <li><strong>freiwillig</strong> einen Anzeigenamen und ein Profilbild, wenn du sie unter „Konto“ einträgst.
+        Das Profilbild wird schon auf deinem Gerät auf 256 × 256 Pixel verkleinert (dabei gehen versteckte
+        Zusatzangaben wie der Aufnahmeort verloren) und ist auf dem Server nur für dich abrufbar.</li>
     </ul>
     ${PRIVATE_MODE ? '<p>Den Einladungscode prüfen wir nur bei der Registrierung; er wird nicht in deinem Konto gespeichert.</p>' : ''}
+    <p>
+      <strong>Kontenübersicht für Admins:</strong> Der Betreiber sieht in der App eine Liste aller Konten mit
+      E-Mail-Adresse, Anzeigename, Registrierungsdatum und ob die Adresse bestätigt ist – damit er prüfen kann,
+      dass nur Eingeladene ein Konto haben, und Missbrauch beenden kann (Art. 6 Abs. 1 lit. f DSGVO). Profilbilder
+      und Inhalte sind dort nicht zu sehen.
+    </p>
     <p>
       Zweck ist die Bereitstellung deines Kontos und der Online-Speicherung. Rechtsgrundlage ist die Erfüllung
       des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Ohne diese Angaben ist kein Konto möglich; die App
@@ -142,8 +151,9 @@ export function datenschutzHtml() {
     <h3>7. E-Mails</h3>
     <p>
       Wir senden dir E-Mails nur, wenn sie für dein Konto nötig sind: zur Bestätigung deiner E-Mail-Adresse,
-      wenn du ein neues Passwort anforderst, und als Sicherheitswarnung bei einer Anmeldung von einem neuen
-      Gerät. Keine Werbung, kein Newsletter. Für den Versand nutzen wir als Auftragsverarbeiter:
+      wenn du ein neues Passwort anforderst, als Sicherheitswarnung bei einer Anmeldung von einem neuen
+      Gerät und wenn du deine E-Mail-Adresse änderst (Bestätigungslink an die neue Adresse, kurze Info an die
+      alte, falls jemand anderes die Änderung vorgenommen hat). Keine Werbung, kein Newsletter. Für den Versand nutzen wir als Auftragsverarbeiter:
       ${esc(PROCESSORS.email)}. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO bzw. für die Sicherheitswarnung
       lit. f (Schutz deines Kontos).
     </p>
@@ -158,10 +168,22 @@ export function datenschutzHtml() {
 
     <h3>9. Speicherung auf deinem Gerät</h3>
     <p>
-      Die App speichert im lokalen Speicher deines Browsers bzw. der App deine Anmeldung (ein Zugangs-Token)
-      und – ohne Konto – deine lokalen Notizen. Das ist für die Funktion der App unbedingt erforderlich
-      (§ 25 Abs. 2 Nr. 2 TDDDG) und erfordert keine Einwilligung. Es werden keine Cookies und keine Tracking-
-      Technologien eingesetzt. Beim Abmelden wird die Anmeldung vom Gerät entfernt.
+      Die App speichert im lokalen Speicher deines Browsers bzw. der App:
+    </p>
+    <ul>
+      <li>deine Anmeldung (ein Zugangs-Token; es bleibt bis zu 30 Tage gültig und wird bei jeder Nutzung erneuert),</li>
+      <li>ohne Konto: deine lokalen Notizen,</li>
+      <li>mit Konto: eine Kopie deiner Online-Inhalte, noch nicht hochgeladene Änderungen und dein Profilbild –
+        damit die App auch <strong>ohne Internet</strong> funktioniert. Änderungen werden hochgeladen, sobald
+        wieder eine Verbindung besteht,</li>
+      <li>auf der Website zusätzlich die Programmdateien der App (über einen sogenannten Service Worker), damit sie
+        auch offline startet – darin sind keine persönlichen Daten.</li>
+    </ul>
+    <p>
+      Das ist für die Funktion der App unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG) und erfordert keine
+      Einwilligung. Es werden keine Cookies und keine Tracking-Technologien eingesetzt. Beim Abmelden werden die
+      Anmeldung und die Kopie deiner Online-Daten vom Gerät gelöscht. Unter „Konto“ kannst du außerdem alle
+      anderen Geräte abmelden.
     </p>
 
     <h3>10. Empfänger und Übermittlung in die USA</h3>
@@ -176,6 +198,7 @@ export function datenschutzHtml() {
     <h3>11. Wie lange speichern wir deine Daten?</h3>
     <ul>
       <li>Konto und Inhalte: bis du dein Konto löschst. Die Löschung erfolgt sofort in unserer Datenbank.</li>
+      <li>Anzeigename und Profilbild: bis du sie entfernst oder dein Konto löschst.</li>
       <li>Sicherungskopien (Backups): werden täglich erstellt und nach spätestens 7 Tagen überschrieben.</li>
       <li>Server-Protokolle: 7 Tage.</li>
       <li>Einzelne Inhalte, die du löschst, sind sofort entfernt (in Backups ebenfalls nach spätestens 7 Tagen).</li>
@@ -204,7 +227,8 @@ export function datenschutzHtml() {
     <h3>15. Datensicherheit</h3>
     <p>
       Wir schützen deine Daten mit verschlüsselter Übertragung (HTTPS), verschlüsselt gespeicherten Passwörtern,
-      einer Begrenzung von Anmeldeversuchen, nicht öffentlich erreichbarer Server-Verwaltung und regelmäßigen
+      einer Begrenzung von Anmeldeversuchen, Hinweisen bei neuen Anmeldungen und Änderungen der E-Mail-Adresse,
+      der Möglichkeit, alle Geräte abzumelden, nicht öffentlich erreichbarer Server-Verwaltung und regelmäßigen
       Sicherungskopien.
     </p>
 

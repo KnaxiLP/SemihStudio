@@ -4,6 +4,7 @@ import { HAS_SERVER } from '../config.js';
 import { LEGAL_VERSION } from '../legal/operator.js';
 import { bindLegalLinks } from './legal.js';
 import { cloudNotes, loadLocalNotes, saveLocalNotes, moveLocalNotesToCloud } from '../notes.js';
+import { onSyncStatus } from '../sync.js';
 import { esc, toast, errorMessage, withBusy } from '../util.js';
 import { refresh } from '../router.js';
 
@@ -44,24 +45,77 @@ export async function renderHome(outlet) {
   const empty = outlet.querySelector('.empty');
   const loading = outlet.querySelector('.loading');
 
-  // Liste zeichnen. Einträge: { id?, text }
-  function draw(items, onDelete) {
+  // Liste zeichnen. Einträge: { id, text, pending? }
+  // Während eine Notiz bearbeitet wird, wird nicht neu gezeichnet (sonst wäre die Eingabe weg) –
+  // das wird direkt danach nachgeholt.
+  let deferred = null;
+  function draw(items, handlers) {
+    if (list.querySelector('li.editing')) {
+      deferred = [items, handlers];
+      return;
+    }
+    const { onDelete, onEdit } = handlers;
     list.replaceChildren(
       ...items.map((item) => {
         const li = document.createElement('li');
         const span = document.createElement('span');
         span.textContent = item.text;
+        li.append(span);
+        if (item.pending) {
+          const mark = document.createElement('small');
+          mark.className = 'pending';
+          mark.title = 'Wird hochgeladen, sobald du online bist';
+          mark.textContent = '⏳';
+          li.append(mark);
+        }
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'icon-btn';
+        edit.setAttribute('aria-label', 'Notiz bearbeiten');
+        edit.textContent = '✎';
+        edit.addEventListener('click', () => startEdit(li, span, item, onEdit));
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'delete';
         del.setAttribute('aria-label', 'Notiz löschen');
         del.textContent = '✕';
-        del.addEventListener('click', () => onDelete(item, del));
-        li.append(span, del);
+        del.addEventListener('click', () => onDelete(item));
+        li.append(edit, del);
         return li;
       }),
     );
     empty.hidden = items.length > 0;
+  }
+
+  // Notiz direkt in der Liste bearbeiten (Enter = speichern, Esc = abbrechen)
+  function startEdit(li, span, item, onEdit) {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = item.text;
+    input.maxLength = 500;
+    input.setAttribute('aria-label', 'Notiz bearbeiten');
+    span.replaceWith(input);
+    li.classList.add('editing');
+    input.focus();
+    let done = false;
+    const finish = (save) => {
+      if (done) return;
+      done = true;
+      const text = input.value.trim();
+      if (save && text && text !== item.text) onEdit(item, text);
+      else input.replaceWith(span);
+      li.classList.remove('editing');
+      if (deferred) {
+        const [items, handlers] = deferred;
+        deferred = null;
+        draw(items, handlers);
+      }
+    };
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') finish(true);
+      if (event.key === 'Escape') finish(false);
+    });
+    input.addEventListener('blur', () => finish(true));
   }
 
   // ------------------------------------------------ Lokal (ohne Konto / unbestätigt)
@@ -70,10 +124,17 @@ export async function renderHome(outlet) {
     const drawLocal = () =>
       draw(
         local.map((text, index) => ({ id: index, text })),
-        (item) => {
-          local.splice(item.id, 1);
-          saveLocalNotes(local);
-          drawLocal();
+        {
+          onDelete: (item) => {
+            local.splice(item.id, 1);
+            saveLocalNotes(local);
+            drawLocal();
+          },
+          onEdit: (item, text) => {
+            local[item.id] = text;
+            saveLocalNotes(local);
+            drawLocal();
+          },
         },
       );
 
@@ -92,73 +153,49 @@ export async function renderHome(outlet) {
   }
 
   // ------------------------------------------------ Online (Konto mit bestätigter E-Mail)
-  let notes = [];
-  let alive = true;
+  // Die Liste kommt sofort aus dem Gerätespeicher und funktioniert auch offline (siehe sync.js).
+  const drawCloud = () =>
+    draw(
+      cloudNotes.list().map((n) => ({ ...n, pending: cloudNotes.isPending(n.id) })),
+      {
+        onDelete: (item) => cloudNotes.remove(item.id),
+        onEdit: (item, text) => cloudNotes.update(item.id, { text }),
+      },
+    );
 
-  async function reload() {
-    try {
-      notes = await cloudNotes.list();
-      if (alive) draw(notes, removeCloud);
-    } catch (err) {
-      toast(errorMessage(err, 'Notizen konnten nicht geladen werden.'), 'error');
-    }
-  }
-
-  async function removeCloud(item, button) {
-    button.disabled = true;
-    try {
-      await cloudNotes.remove(item.id);
-      notes = notes.filter((n) => n.id !== item.id);
-      draw(notes, removeCloud);
-    } catch (err) {
-      button.disabled = false;
-      toast(errorMessage(err, 'Notiz konnte nicht gelöscht werden.'), 'error');
-    }
-  }
-
-  form.addEventListener('submit', async (event) => {
+  form.addEventListener('submit', (event) => {
     event.preventDefault();
     const input = form.elements.note;
     const text = input.value.trim();
     if (!text) return;
-    await withBusy(form.querySelector('button'), 'Speichere…', async () => {
-      try {
-        const created = await cloudNotes.add(text);
-        if (!notes.some((n) => n.id === created.id)) notes.unshift(created);
-        input.value = '';
-        draw(notes, removeCloud);
-      } catch (err) {
-        toast(errorMessage(err, 'Notiz konnte nicht gespeichert werden.'), 'error');
-      }
-    });
+    cloudNotes.create({ text });
+    input.value = '';
   });
 
-  loading.hidden = false;
-
   // Lokale Notizen vom Gerät ins Konto übernehmen
-  if (loadLocalNotes().length > 0) {
-    try {
-      const moved = await moveLocalNotesToCloud();
-      if (moved) toast(`${moved} lokale Notiz${moved === 1 ? '' : 'en'} in dein Konto übernommen.`, 'success');
-    } catch (err) {
-      toast(errorMessage(err, 'Lokale Notizen konnten nicht übernommen werden.'), 'error');
-    }
-  }
+  const moved = loadLocalNotes().length ? moveLocalNotesToCloud() : 0;
+  if (moved) toast(`${moved} lokale Notiz${moved === 1 ? '' : 'en'} in dein Konto übernommen.`, 'success');
 
-  await reload();
-  loading.hidden = true;
-
-  // Live-Aktualisierung: Änderungen von anderen Geräten sofort anzeigen
-  let unsubscribe = null;
-  try {
-    unsubscribe = await cloudNotes.subscribe(() => reload());
-  } catch {
-    /* Live-Aktualisierung nicht verfügbar – Liste funktioniert trotzdem */
+  drawCloud();
+  const stopWatching = cloudNotes.watch(drawCloud);
+  // Erstes Laden: Hinweis nur zeigen, solange noch gar nichts auf dem Gerät liegt
+  if (!cloudNotes.list().length) {
+    loading.hidden = false;
+    empty.hidden = true;
+    cloudNotes
+      .refresh()
+      .catch((err) => toast(errorMessage(err, 'Notizen konnten nicht geladen werden.'), 'error'))
+      .finally(() => {
+        loading.hidden = true;
+        drawCloud();
+      });
   }
+  // ⏳-Markierungen aktualisieren, sobald Änderungen hochgeladen sind
+  const stopStatus = onSyncStatus(drawCloud);
 
   return () => {
-    alive = false;
-    if (unsubscribe) unsubscribe().catch(() => {});
+    stopWatching();
+    stopStatus();
   };
 }
 

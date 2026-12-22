@@ -109,26 +109,25 @@ Zum Schluss sag mir: die öffentliche Server-Adresse, wie ich den Einladungscode
 
   Gib ihn nur persönlich weiter (siehe [`RECHTLICHES.md`](../RECHTLICHES.md) → „Privater Modus“).
 
-## Auftrag 2 – Wartung & Absicherung (einmal, nach der Einrichtung)
+## Auftrag 2 – Update, Wartung & Absicherung (einmal, nach der Einrichtung)
 
-Damit der Server auch ohne dich zuverlässig läuft. Dauer: etwa 20–30 Minuten.
+Bringt den Server auf den neuesten Stand (damit gehen in der App: Profil, E-Mail ändern, überall abmelden,
+Admin-Bereich mit Einladungslink) und sichert ihn ab. Dauer: etwa 15–20 Minuten.
 
-Du brauchst: einen **USB-Stick** (8 GB reichen) – **alles darauf wird gelöscht**. Er bleibt danach dauerhaft
-am Pi stecken.
-
-1. Stick in den Pi stecken, per SSH verbinden (Schritt 1 oben)
+1. Per SSH verbinden (Schritt 1 oben)
 2. Claude starten: `cd ~/SemihStudio/server && claude`
 3. Diesen Text komplett einfügen:
 
 ```text
-Bitte führe auf diesem Pi „Wartung & Absicherung“ aus CLAUDE.md durch (W1 bis W5), der Reihe nach:
+Bitte führe auf diesem Pi „Wartung & Absicherung“ aus CLAUDE.md durch, der Reihe nach:
 
 1. W1: Server auf den neuesten Stand bringen. Lokale Änderungen im Repo nicht verwerfen, sondern mir zeigen.
-2. W2: Backup-Kopie auf den USB-Stick einrichten, den ich gerade eingesteckt habe. Zeig mir vorher, welches
-   Gerät du für den Stick hältst, und formatiere erst, wenn ich ausdrücklich Ja sage.
-3. W3: Wiederherstellung testen – einmal mit dem jüngsten Backup und einmal mit der Kopie auf dem Stick.
+2. W2 überspringen – ich habe keinen USB-Stick.
+3. W3: Wiederherstellung mit dem jüngsten Backup testen.
 4. W4: Automatische Sicherheitsupdates einrichten, ohne automatischen Neustart.
-5. Zum Schluss den Status von außen abfragen (https://semih.knaxi.eu/api/semih/status) und mir in einfachen
+5. W6: Admin-Bereich in der App – frag mich, mit welcher E-Mail-Adresse ich die App nutze, und richte es
+   nach Schritt 3c ein.
+6. Zum Schluss den Status von außen abfragen (https://semih.knaxi.eu/api/semih/status) und mir in einfachen
    Worten sagen, was die Werte bedeuten und ob noch etwas offen ist.
 
 Wie immer: andere Dienste auf dem Pi nicht anfassen, keine Passwörter in den Chat, und wenn sudo ein
@@ -137,11 +136,16 @@ Passwort will, nenn mir den genauen Befehl.
 
 Danach hast du:
 
-- jeden Morgen eine **Kopie der Backups auf dem Stick** (die letzten 30 Tage)
+- in der App unter **Konto → Admin-Bereich** einen fertigen **Einladungslink** zum Verschicken (statt Code
+  abtippen), kannst den Code erneuern und siehst, wer ein Konto hat
 - **automatische Sicherheitsupdates** für den Pi (neu starten musst du ihn selbst, wenn Claude es sagt)
 - die Gewissheit, dass sich ein Backup **wirklich zurückspielen** lässt
 - eine **Überwachung**: GitHub prüft alle 30 Minuten, ob der Server läuft und die Backups aktuell sind.
   Wenn nicht, bekommst du eine E-Mail „🚨 Server-Alarm“ (siehe unten).
+
+**Ohne USB-Stick** liegen die Backups nur auf der SD-Karte des Pi. Geht die kaputt, sind alle Konten weg.
+Ein USB-Stick (ab ca. 5 €) lässt sich jederzeit nachrüsten: Stick einstecken und Claude sagen
+*„Richte W2 aus CLAUDE.md ein.“*
 
 ## Wenn eine Alarm-E-Mail kommt
 

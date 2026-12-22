@@ -43,11 +43,13 @@ export const PROCESSORS = {
 // "Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen"
 export const SUPERVISORY_AUTHORITY = '[Datenschutz-Aufsichtsbehörde deines Bundeslandes]';
 
-// Version der Rechtstexte. MUSS mit TERMS_VERSION in server/pb_hooks/semih_config.js übereinstimmen.
-// Bei inhaltlichen Änderungen an Nutzungsbedingungen/Datenschutzerklärung hier UND dort das Datum
-// erhöhen – angemeldete Nutzer werden dann gebeten, erneut zuzustimmen.
+// LEGAL_DATE: „Stand“ der Texte – bei JEDER Änderung an Datenschutzerklärung/Nutzungsbedingungen anpassen.
+// LEGAL_VERSION: Version, der Nutzer zustimmen. Nur erhöhen, wenn sich die Nutzungsbedingungen ändern oder
+// vorhandene Daten für neue Zwecke genutzt werden – dann werden alle gebeten, erneut zuzustimmen.
+// MUSS mit TERMS_VERSION in server/pb_hooks/semih_config.js übereinstimmen, und der Server muss
+// gleichzeitig aktualisiert werden (sonst schlägt die Registrierung fehl) – siehe RECHTLICHES.md, Punkt 10.
 export const LEGAL_VERSION = '2026-12-21';
-export const LEGAL_DATE = '21. Dezember 2026';
+export const LEGAL_DATE = '22. Dezember 2026';
 
 /** true, solange noch Platzhalter in [eckigen Klammern] stehen (oder im öffentlichen Modus Name/Anschrift fehlen). */
 export function hasPlaceholders() {

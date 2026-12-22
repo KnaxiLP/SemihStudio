@@ -113,8 +113,8 @@ if [ ! -f "$ENV_FILE" ]; then
     umask 077
     cat > "$ENV_FILE" << EOF
 # SemihStudio – Einstellungen für den Server (nur für root lesbar)
-# Einladungscode für neue Konten (privater Modus). Ändern: Wert ersetzen, dann
-#   sudo systemctl restart semihstudio
+# Start-Einladungscode für neue Konten (privater Modus). Der Server übernimmt ihn beim ersten Gebrauch in die
+# Datenbank – danach den Code in der App unter Konto -> Admin-Bereich ansehen und erneuern (server/CLAUDE.md, 3b).
 SEMIH_INVITE_CODE=${CODE:0:4}-${CODE:4:4}-${CODE:8:4}
 EOF
   )
@@ -148,7 +148,7 @@ for _ in $(seq 1 30); do
     say "✅ SemihStudio-Server läuft auf http://127.0.0.1:${PORT} (Version $("$INSTALL_DIR/pocketbase" --version | awk '{print $3}'))"
     cat << EOF
 
-Einladungscode für neue Konten anzeigen:  sudo cat ${ENV_FILE}
+Einladungscode: in der App unter Konto -> Admin-Bereich (Start-Code: sudo cat ${ENV_FILE})
 
 Nächste Schritte (siehe server/CLAUDE.md):
   - Admin-Konto anlegen (nur beim ersten Mal)

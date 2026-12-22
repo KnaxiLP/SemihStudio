@@ -7,6 +7,7 @@ let cleanup = null;
 /**
  * Seite registrieren. pattern z. B. "/konto" oder "/passwort-neu/:token".
  * render(outlet, params) darf eine Aufräum-Funktion zurückgeben (wird beim Seitenwechsel aufgerufen).
+ * params enthält die Platzhalter aus dem Muster und die Parameter nach "?" in der Adresse.
  */
 export function route(pattern, render) {
   const keys = [];
@@ -21,8 +22,17 @@ export function route(pattern, render) {
   routes.push({ regex, keys, render });
 }
 
+// Adresse nach dem "#" aufteilen: Pfad und Parameter (z. B. "#/registrieren?code=ABCD-EFGH-JKLM")
+function parseHash() {
+  const raw = location.hash.replace(/^#/, '');
+  const index = raw.indexOf('?');
+  const path = decodeURIComponent(index < 0 ? raw : raw.slice(0, index)) || '/';
+  const query = index < 0 ? {} : Object.fromEntries(new URLSearchParams(raw.slice(index + 1)));
+  return { path, query };
+}
+
 export function currentPath() {
-  return decodeURIComponent(location.hash.replace(/^#/, '')) || '/';
+  return parseHash().path;
 }
 
 export function navigate(path) {
@@ -42,11 +52,11 @@ export async function refresh() {
   }
   cleanup = null;
 
-  const path = currentPath();
+  const { path, query } = parseHash();
   for (const { regex, keys, render } of routes) {
     const match = path.match(regex);
     if (!match) continue;
-    const params = Object.fromEntries(keys.map((key, i) => [key, match[i + 1]]));
+    const params = { ...query, ...Object.fromEntries(keys.map((key, i) => [key, match[i + 1]])) };
     cleanup = await render(outlet, params);
     return;
   }

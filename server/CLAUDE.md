@@ -18,7 +18,7 @@ Cloudflare  ──►  cloudflared (Tunnel, läuft schon auf dem Pi)
                  ├─ pb_hooks/       Server-Logik      (Kopie aus diesem Ordner)
                  └─ pb_migrations/  Datenbank-Schema  (Kopie aus diesem Ordner)
 
-/etc/semihstudio/semihstudio.env    Einladungscode + Ziel der Backup-Kopie (nur root, erzeugt von install.sh)
+/etc/semihstudio/semihstudio.env    Start-Einladungscode + Ziel der Backup-Kopie (nur root, erzeugt von install.sh)
 /opt/semihstudio/scripts/           backup-kopie.sh (täglich per Timer), backup-test.sh (Wiederherstellung testen)
 ```
 
@@ -28,12 +28,16 @@ Cloudflare  ──►  cloudflared (Tunnel, läuft schon auf dem Pi)
   (Hook in `pb_hooks/semihstudio.pb.js` + Einstellung `superuserIPs`). Das ist Absicht – nicht „reparieren“.
 - **Privater Modus:** Neue Konten nur mit Einladungscode (`PRIVATE_MODE` in `pb_hooks/semih_config.js`).
   So braucht der Betreiber kein Impressum – siehe `RECHTLICHES.md`. Nicht abschalten, ohne das mit dem
-  Betreiber zu klären.
+  Betreiber zu klären. Der aktuelle Code steht in der Datenbank (Collection `semih_settings`) und wird in der
+  App unter „Konto → Admin“ angezeigt und erneuert (Schritt 3b).
+- **Admin in der App:** Wer in der App mit derselben (bestätigten) E-Mail-Adresse angemeldet ist wie ein
+  Admin-Konto des Servers (Superuser), bekommt in der App den Admin-Bereich (Schritt 3c).
 - **Überwachung von außen:** GitHub prüft alle 30 Minuten `https://<adresse>/api/semih/status` und öffnet bei
   Problemen ein Issue „🚨 Server-Alarm“ (Workflow `.github/workflows/server-check.yml`, siehe „Wartung“).
 - Dateien in diesem Ordner: `scripts/install.sh` (installieren/aktualisieren), `semihstudio.service`
   (systemd), `semihstudio-backup-kopie.service`/`.timer` (tägliche Backup-Kopie), `scripts/backup-kopie.sh`,
-  `scripts/backup-test.sh`, `pb_hooks/`, `pb_migrations/`. `AUFTRAG.md` ist die Anleitung für den Betreiber.
+  `scripts/backup-test.sh`, `pb_hooks/` (Logik in `semihstudio.pb.js`, Hilfsfunktionen in `semih_lib.js`),
+  `pb_migrations/`. `AUFTRAG.md` ist die Anleitung für den Betreiber.
 
 ## Regeln für dich
 
@@ -106,26 +110,46 @@ dann die Datei löschen (`shred -u ~/semihstudio-admin.txt`).
 ### Schritt 3b – Einladungscode (privater Modus)
 
 `install.sh` hat beim ersten Lauf einen zufälligen Einladungscode erzeugt und in
-`/etc/semihstudio/semihstudio.env` gespeichert (nur für root lesbar). Nur wer den Code kennt, kann ein Konto
-erstellen. Zeig ihn nicht im Chat, sondern sag dem Betreiber, wie er ihn selbst anzeigt:
+`/etc/semihstudio/semihstudio.env` gespeichert (nur für root lesbar). Beim ersten Gebrauch übernimmt der Server
+ihn in die Datenbank (Collection `semih_settings`). Ab dann gilt der Code aus der Datenbank – der Betreiber
+sieht und erneuert ihn **in der App** unter „Konto → Admin-Bereich öffnen“ (dort gibt es auch einen fertigen
+Einladungslink zum Verschicken). Nur wer den Code kennt, kann ein Konto erstellen.
+
+Zeig den Code nicht im Chat. Hat der Betreiber den Admin-Bereich in der App noch nicht (Schritt 3c), sieht er den
+Start-Code so:
 
 ```bash
 sudo cat /etc/semihstudio/semihstudio.env
 ```
 
-Erklär ihm: Den Code nur persönlich an Familie und Freunde geben, nicht öffentlich posten.
+Erklär ihm: Den Code/Link nur persönlich an Familie und Freunde geben, nicht öffentlich posten.
 
 **Neuen Code setzen** (z. B. wenn er öffentlich geworden ist – bestehende Konten funktionieren weiter):
-
-```bash
-NEW="$(tr -dc 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' < /dev/urandom | head -c 12)"
-sudo sed -i "s/^SEMIH_INVITE_CODE=.*/SEMIH_INVITE_CODE=${NEW:0:4}-${NEW:4:4}-${NEW:8:4}/" /etc/semihstudio/semihstudio.env
-unset NEW
-sudo systemctl restart semihstudio
-```
+in der App → Admin-Bereich → „Neuen Code erzeugen“. Notfalls im Admin-Bereich des Servers (Schritt 5) unter
+**Collections → semih_settings** den Eintrag `invite_code` ändern. **Nicht** mehr in der `.env`-Datei – die wird
+nur noch gelesen, solange es in der Datenbank keinen Code gibt.
 
 Wünscht sich der Betreiber einen eigenen Code: mindestens 12 Zeichen, nur Buchstaben und Zahlen
 (Bindestriche erlaubt). Groß-/Kleinschreibung spielt keine Rolle.
+
+### Schritt 3c – Admin in der App
+
+Der Admin-Bereich der App (Einladungslink, Code erneuern, Konten ansehen/löschen) erscheint für jedes Konto,
+das mit **derselben bestätigten E-Mail-Adresse** angemeldet ist wie ein Admin-Konto (Superuser) des Servers.
+Es muss nichts extra eingestellt werden. Frag den Betreiber, mit welcher E-Mail-Adresse er die App nutzt:
+
+- **Dieselbe wie das Admin-Konto aus Schritt 3:** nichts zu tun. In der App einmal ab- und wieder anmelden →
+  unter „Konto“ erscheint „Admin“.
+- **Eine andere:** für diese Adresse ein zusätzliches Admin-Konto anlegen (Passwort zufällig, nicht im Chat):
+  ```bash
+  APP_EMAIL="ich@beispiel.de"   # vom Betreiber
+  sudo -u semihstudio /opt/semihstudio/pocketbase superuser upsert "$APP_EMAIL" "$(openssl rand -base64 24)" --dir=/opt/semihstudio/pb_data
+  ```
+  Das Passwort dieses Admin-Kontos braucht er nicht – er nutzt weiter sein App-Passwort. (Das Admin-Konto
+  selbst gilt nur lokal am Pi, siehe Schritt 5.)
+
+Admin-Rechte in der App entfernen: das passende Admin-Konto im Admin-Bereich des Servers unter
+**System → Superusers** löschen (mindestens eins muss bleiben).
 
 ### Schritt 4 – Cloudflare Tunnel: öffentliche Adresse einrichten
 
@@ -196,7 +220,8 @@ Empfehlung: **Brevo** (EU, kostenloser Tarif). Der Betreiber:
 
 PocketBase macht jeden Tag um 3:00 Uhr **UTC** (4:00/5:00 Uhr deutscher Zeit) ein Backup nach
 `/opt/semihstudio/pb_data/backups/` und behält 7. Die liegen aber auf derselben SD-Karte wie alles andere.
-Richte deshalb die **Backup-Kopie auf USB-Stick** ein: „Wartung & Absicherung“ → W2.
+Hat der Betreiber einen USB-Stick: **Backup-Kopie auf USB-Stick** einrichten („Wartung & Absicherung“ → W2).
+Sonst überspringen und ihm ehrlich sagen: Geht die SD-Karte kaputt, sind die Daten weg.
 
 ### Schritt 8 – System aktuell halten
 
@@ -223,15 +248,17 @@ Wenn auf diesem Pi kein Push-Zugang zu GitHub eingerichtet ist: Gib dem Betreibe
   (`curl -s https://api.<domain>/api/semih/status` → `"backupOk":true,"backupCopyOk":true`)
 - [ ] Checkliste in `RECHTLICHES.md` (E-Mail eintragen, Name ist im privaten Modus freiwillig, privater Modus usw.)
   mit dem Betreiber durchgehen
-- [ ] Danach „Wartung & Absicherung“ (W1–W5) – Backup-Kopie, Sicherheitsupdates, Wiederherstellungstest
+- [ ] Danach „Wartung & Absicherung“ (W1–W6) – Sicherheitsupdates, Wiederherstellungstest, Admin in der App
+  (USB-Kopie nur, falls ein Stick da ist)
 
 ---
 
 ## Wartung & Absicherung
 
 Das hier ist der Teil für den laufenden Betrieb. Der Betreiber startet ihn mit „Auftrag 2“ aus `AUFTRAG.md`.
-Geh W1 bis W5 der Reihe nach durch und frag vor jedem Schritt, der etwas außerhalb von SemihStudio ändert
-(Datenträger, `/etc/fstab`, Systempakete), ausdrücklich nach.
+Geh W1 bis W6 der Reihe nach durch und frag vor jedem Schritt, der etwas außerhalb von SemihStudio ändert
+(Datenträger, `/etc/fstab`, Systempakete), ausdrücklich nach. **W2 nur, wenn der Betreiber einen USB-Stick hat**
+– sonst überspringen.
 
 ### W1 – Server aktualisieren
 
@@ -250,9 +277,10 @@ cd ~/SemihStudio && git status --short && git pull && sudo ./server/scripts/inst
   ```
   `backupOk`: `true` = jüngstes Backup jünger als 30 Stunden, `false` = zu alt/keins,
   `null` = Server ist frisch installiert, erstes Backup steht noch aus.
-  `backupCopyOk`: wie oben für die Kopie auf dem USB-Stick, `null` = noch keine Kopie eingerichtet (W2).
+  `backupCopyOk`: wie oben für die Kopie auf dem USB-Stick, `null` = keine Kopie eingerichtet (W2).
+  `apiVersion`: `2` = Server kennt die Konto-Funktionen der App (Profil, E-Mail ändern, Admin-Bereich …).
 
-### W2 – Backup-Kopie auf USB-Stick
+### W2 – Backup-Kopie auf USB-Stick (optional)
 
 Ziel: Jeden Morgen um 6:30 Uhr kopiert `semihstudio-backup-kopie.timer` die PocketBase-Backups auf einen
 USB-Stick (oder eine USB-Festplatte), der dauerhaft am Pi steckt. Geht die SD-Karte kaputt, sind die Daten
@@ -313,7 +341,8 @@ sudo /opt/semihstudio/scripts/backup-test.sh /mnt/backup/semihstudio/<datei>.zip
 ```
 
 Erwartet: `✅ Wiederherstellung funktioniert: N Konten, M Notizen, K App-Daten.` Empfehlung: alle paar
-Monate einmal, und immer nach größeren Server-Updates.
+Monate einmal, und immer nach größeren Server-Updates. Gibt es noch kein Backup (frisch installiert): im
+Admin-Bereich unter **Settings → Backups** auf **„New backup“** klicken und dann testen.
 
 **Echte Wiederherstellung** (nur im Notfall und nur nach ausdrücklichem OK des Betreibers – ersetzt **alle**
 aktuellen Daten): Admin-Bereich → Settings → Backups → beim gewünschten Backup „Restore“. Liegt das Backup
@@ -349,6 +378,11 @@ schickt dem Betreiber dazu eine E-Mail. Sobald alles wieder läuft, schließt si
 - GitHub pausiert geplante Workflows, wenn 60 Tage lang nichts im Repo passiert ist. Dann kommt eine
   E-Mail von GitHub – unter Actions → „Server-Überwachung“ → „Enable workflow“ wieder einschalten.
 
+### W6 – Admin-Bereich in der App prüfen
+
+Nach W1 kennt der Server die Konto-Funktionen. Prüf mit dem Betreiber Schritt 3c: Er meldet sich in der App ab und
+wieder an → unter „Konto“ steht „Admin“ → „Admin-Bereich öffnen“ zeigt Einladungslink und Kontenliste.
+
 ## Fehlersuche
 
 | Problem | Prüfen |
@@ -356,8 +390,10 @@ schickt dem Betreiber dazu eine E-Mail. Sobald alles wieder läuft, schließt si
 | Dienst startet nicht | `journalctl -u semihstudio -n 100 --no-pager`, `systemctl status semihstudio` |
 | Port belegt | `ss -ltnp \| grep 8090` → `sudo PORT=8095 ./server/scripts/install.sh` und Tunnel-Ziel anpassen |
 | Von außen nicht erreichbar | `systemctl status cloudflared`, Hostname/Ziel im Tunnel, `curl http://127.0.0.1:8090/api/health` lokal |
-| „Neue Konten sind gerade nicht möglich“ | Datei `/etc/semihstudio/semihstudio.env` fehlt → `sudo ./server/scripts/install.sh` erneut ausführen (erzeugt einen Code). Datei da, aber `SEMIH_INVITE_CODE` leer → „Neuen Code setzen“ (Schritt 3b) |
-| „Der Einladungscode stimmt nicht“ | Code mit `sudo cat /etc/semihstudio/semihstudio.env` prüfen; nach Änderungen `sudo systemctl restart semihstudio` |
+| „Neue Konten sind gerade nicht möglich“ | Kein Code eingerichtet → in der App: Admin-Bereich → „Neuen Code erzeugen“. Ohne App-Admin: `sudo ./server/scripts/install.sh` erneut ausführen (erzeugt einen Start-Code) |
+| „Der Einladungscode stimmt nicht“ | Aktuellen Code in der App unter Admin-Bereich prüfen (der Code in der `.env` ist nur der Start-Code und evtl. veraltet) |
+| Kein „Admin“ in der App | E-Mail des App-Kontos bestätigt und gleich einem Superuser? (Schritt 3c). `curl -s http://127.0.0.1:8090/api/semih/status` muss `"apiVersion":2` zeigen, sonst W1. In der App ab- und wieder anmelden |
+| App: „Kommt mit dem nächsten Server-Update“ | Server noch alt → W1 |
 | Registrierung schlägt fehl („Bitte stimme … zu“) | `TERMS_VERSION` in `pb_hooks/semih_config.js` muss zu `LEGAL_VERSION` in `src/legal/operator.js` passen |
 | Keine E-Mails | Admin → Settings → Mail settings → Test-E-Mail; Logs: Admin → Logs |
 | „Zu viele Versuche“ | Absichtlicher Schutz (Rate-Limits, Admin → Settings → Rate limiting). Kurz warten. |
@@ -371,8 +407,10 @@ schickt dem Betreiber dazu eine E-Mail. Sobald alles wieder läuft, schließt si
 
 Für neue Funktionen der App, die etwas online speichern sollen, gibt es zwei Wege:
 - **Einfach:** Die Collection `user_data` (Schlüssel → beliebiges JSON pro Konto). In der App:
-  `saveData('schluessel', wert)` / `loadData('schluessel')` aus `src/api.js`. Kein Server-Update nötig.
+  `saveData('schluessel', wert)` / `loadData('schluessel')` aus `src/api.js`. Kein Server-Update nötig
+  (nur online).
 - **Eigene Collection:** neue Migrationsdatei in `pb_migrations/` (Vorlage: `notes` in
   `1797811200_semihstudio_init.js`, immer mit Feld `user` + Regeln `user = @request.auth.id`),
   den Export in `pb_hooks/semihstudio.pb.js` ergänzen und die Datenschutzerklärung anpassen.
-  Danach Server aktualisieren (siehe oben).
+  Danach Server aktualisieren (siehe oben). In der App mit `syncedCollection('name')` aus `src/sync.js`
+  nutzen – dann funktioniert sie automatisch auch offline (Beispiel: `src/notes.js`).

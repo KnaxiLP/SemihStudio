@@ -11,6 +11,8 @@
 // 4. Status für die Überwachung: GET /api/semih/status (läuft der Server, gibt es frische Backups?).
 // 5. Konto: „Admin?“-Kennzeichen, auf allen Geräten abmelden, Hinweis an die alte Adresse bei E-Mail-Änderung.
 // 6. Admin-Bereich in der App: Einladungscode anzeigen/erneuern, Konten ansehen/löschen.
+// 7. Team für die Aufträge: GET /api/semih/team liefert die Mitglieder (nur ID + Anzeigename).
+//    Die Aufträge selbst liegen in orders / order_tasks / order_files (Regeln in der Migration).
 //
 // Hilfsfunktionen (Einladungscode, Admin-Prüfung) stehen in semih_lib.js.
 
@@ -109,6 +111,17 @@ routerAdd(
     const userData = $app.findRecordsByFilter("user_data", "user = {:uid}", "key", 0, 0, {
       uid: user.id,
     });
+    // Aufträge gehören dem Team – im Export steht, was dieses Konto angelegt hat
+    const byUser = (col, sort) => {
+      try {
+        return $app.findRecordsByFilter(col, "created_by = {:uid}", sort, 0, 0, { uid: user.id });
+      } catch (_) {
+        return []; // Collection gibt es (noch) nicht
+      }
+    };
+    const orders = byUser("orders", "created");
+    const tasks = byUser("order_tasks", "created");
+    const files = byUser("order_files", "created");
 
     return e.json(200, {
       app: "SemihStudio",
@@ -136,6 +149,35 @@ routerAdd(
         wert: r.get("value"),
         erstellt: r.getString("created"),
         geaendert: r.getString("updated"),
+      })),
+      auftraege_von_dir_angelegt: orders.map((r) => ({
+        id: r.id,
+        titel: r.getString("title"),
+        beschreibung: r.getString("description"),
+        status: r.getString("status"),
+        faellig: r.getString("due"),
+        kunde: r.getString("customer_name"),
+        kunde_kontakt: r.getString("customer_contact"),
+        preis_cent: r.getInt("price_cents"),
+        bezahlt: r.getBool("paid"),
+        bezahlt_am: r.getString("paid_at"),
+        erstellt: r.getString("created"),
+        geaendert: r.getString("updated"),
+      })),
+      checkliste_von_dir_angelegt: tasks.map((r) => ({
+        auftrag: r.getString("order"),
+        text: r.getString("text"),
+        erledigt: r.getBool("done"),
+        erstellt: r.getString("created"),
+      })),
+      dateien_von_dir_angehaengt: files.map((r) => ({
+        auftrag: r.getString("order"),
+        name: r.getString("name"),
+        groesse_bytes: r.getInt("size"),
+        typ: r.getString("mime"),
+        geraet: r.getString("device_kind"),
+        erstellt: r.getString("created"),
+        hinweis: "Die Datei selbst liegt nur auf deinem Gerät, nicht auf dem Server.",
       })),
     });
   },
@@ -191,7 +233,8 @@ routerAdd("GET", "/api/semih/status", (e) => {
 
   // apiVersion: Welche Funktionen dieser Server kann (die App blendet Neues aus, solange der Server älter ist).
   //   2 = Konto-Funktionen (E-Mail ändern, überall abmelden, Admin-Bereich)
-  return e.json(200, { status: "ok", apiVersion: 2, backupOk, backupCopyOk });
+  //   3 = Aufträge im Team
+  return e.json(200, { status: "ok", apiVersion: 3, backupOk, backupCopyOk });
 });
 
 // ---------------------------------------------------------------- 5. Konto
@@ -316,9 +359,27 @@ routerAdd(
     if (lib.isAppAdmin(user)) {
       throw new BadRequestError("Admin-Konten kann man hier nicht löschen.");
     }
-    $app.delete(user); // Notizen und App-Daten werden automatisch mitgelöscht
+    $app.delete(user); // Notizen, App-Daten und Dateieinträge werden mitgelöscht; Aufträge bleiben dem Team
     $app.logger().info("Konto von Admin gelöscht", "admin", e.auth.id, "user", id);
     return e.noContent(204);
+  },
+  $apis.requireAuth("users"),
+);
+
+// ---------------------------------------------------------------- 7. Team
+// Alle Konten mit bestätigter E-Mail-Adresse bilden das Team (Registrierung geht nur mit Einladung).
+// Für Zuweisungen und „liegt auf dem Handy von …“ braucht die App nur ID und Anzeigenamen –
+// keine E-Mail-Adressen und keine Profilbilder anderer.
+routerAdd(
+  "GET",
+  "/api/semih/team",
+  (e) => {
+    const lib = require(`${__hooks}/semih_lib.js`);
+    if (!e.auth.verified()) {
+      throw new ForbiddenError("Bitte bestätige zuerst deine E-Mail-Adresse.");
+    }
+    const users = $app.findRecordsByFilter("users", "verified = true", "created", 0, 0);
+    return e.json(200, { members: users.map((u) => ({ id: u.id, name: lib.teamName(u) })) });
   },
   $apis.requireAuth("users"),
 );

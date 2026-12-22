@@ -111,8 +111,9 @@ Zum Schluss sag mir: die öffentliche Server-Adresse, wie ich den Einladungscode
 
 ## Auftrag 2 – Update, Wartung & Absicherung (einmal, nach der Einrichtung)
 
-Bringt den Server auf den neuesten Stand (damit gehen in der App: Profil, E-Mail ändern, überall abmelden,
-Admin-Bereich mit Einladungslink) und sichert ihn ab. Dauer: etwa 15–20 Minuten.
+Bringt den Server auf den neuesten Stand (damit gehen in der App: **Aufträge**, Admin-Panel mit Einladungslink,
+Profil, E-Mail ändern, überall abmelden) und sichert ihn ab. Dauer: etwa 15–20 Minuten.
+Danach in der App einmal ab- und wieder anmelden und den neuen Nutzungsbedingungen zustimmen.
 
 1. Per SSH verbinden (Schritt 1 oben)
 2. Claude starten: `cd ~/SemihStudio/server && claude`

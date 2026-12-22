@@ -202,7 +202,7 @@ Der Admin-Bereich ist nur lokal erreichbar. Zwei Wege:
 ### Schritt 6 – E-Mail-Versand (SMTP) – Pflicht
 
 Ohne E-Mail können Nutzer ihre Adresse nicht bestätigen und Passwörter nicht zurücksetzen
-(Notizen online speichern geht erst nach Bestätigung).
+(die Aufträge sieht man erst nach der Bestätigung).
 
 Empfehlung: **Brevo** (EU, kostenloser Tarif). Der Betreiber:
 1. Konto bei brevo.com anlegen, Absender-E-Mail bzw. Domain bestätigen, **Auftragsverarbeitungsvertrag** abschließen
@@ -242,7 +242,7 @@ Wenn auf diesem Pi kein Push-Zugang zu GitHub eingerichtet ist: Gib dem Betreibe
 - [ ] `curl https://api.<domain>/api/health` → healthy
 - [ ] `https://api.<domain>/_/` → 404
 - [ ] Test-E-Mail aus dem Admin-Bereich ist angekommen
-- [ ] Auf der Website mit dem Einladungscode registrieren → Bestätigungs-E-Mail kommt → Link klicken → Notiz anlegen → auf dem Handy sichtbar
+- [ ] Auf der Website mit dem Einladungscode registrieren → Bestätigungs-E-Mail kommt → Link klicken → Auftrag anlegen → auf dem Handy sichtbar
   (erst möglich, wenn die App die Server-Adresse kennt – Schritt 9)
 - [ ] Nächster Tag: Backup in `/opt/semihstudio/pb_data/backups/` vorhanden und kopiert
   (`curl -s https://api.<domain>/api/semih/status` → `"backupOk":true,"backupCopyOk":true`)
@@ -278,7 +278,8 @@ cd ~/SemihStudio && git status --short && git pull && sudo ./server/scripts/inst
   `backupOk`: `true` = jüngstes Backup jünger als 30 Stunden, `false` = zu alt/keins,
   `null` = Server ist frisch installiert, erstes Backup steht noch aus.
   `backupCopyOk`: wie oben für die Kopie auf dem USB-Stick, `null` = keine Kopie eingerichtet (W2).
-  `apiVersion`: `2` = Server kennt die Konto-Funktionen der App (Profil, E-Mail ändern, Admin-Bereich …).
+  `apiVersion`: `3` = Server ist aktuell (`2` = ohne Aufträge, `1` bzw. 404 = noch älter → W1 erneut).
+  Danach in der App einmal ab- und wieder anmelden und den neuen Nutzungsbedingungen zustimmen.
 
 ### W2 – Backup-Kopie auf USB-Stick (optional)
 
@@ -332,7 +333,7 @@ Kopien bleiben 30 Tage auf dem Stick, ältere löscht das Skript. Logs:
 ### W3 – Wiederherstellung testen
 
 Ein Backup ist nur etwas wert, wenn es sich zurückspielen lässt. Das Test-Skript startet eine **getrennte**
-PocketBase-Instanz auf Port 8099 mit einer Kopie des Backups, zählt Konten und Notizen und räumt danach alles
+PocketBase-Instanz auf Port 8099 mit einer Kopie des Backups, zählt Konten und Aufträge und räumt danach alles
 weg. Der laufende Server und seine Daten werden **nicht** angefasst.
 
 ```bash
@@ -340,7 +341,7 @@ sudo /opt/semihstudio/scripts/backup-test.sh                                  # 
 sudo /opt/semihstudio/scripts/backup-test.sh /mnt/backup/semihstudio/<datei>.zip   # Kopie vom Stick
 ```
 
-Erwartet: `✅ Wiederherstellung funktioniert: N Konten, M Notizen, K App-Daten.` Empfehlung: alle paar
+Erwartet: `✅ Wiederherstellung funktioniert: N Konten, M Aufträge, K App-Daten.` Empfehlung: alle paar
 Monate einmal, und immer nach größeren Server-Updates. Gibt es noch kein Backup (frisch installiert): im
 Admin-Bereich unter **Settings → Backups** auf **„New backup“** klicken und dann testen.
 
@@ -409,8 +410,10 @@ Für neue Funktionen der App, die etwas online speichern sollen, gibt es zwei We
 - **Einfach:** Die Collection `user_data` (Schlüssel → beliebiges JSON pro Konto). In der App:
   `saveData('schluessel', wert)` / `loadData('schluessel')` aus `src/api.js`. Kein Server-Update nötig
   (nur online).
-- **Eigene Collection:** neue Migrationsdatei in `pb_migrations/` (Vorlage: `notes` in
-  `1797811200_semihstudio_init.js`, immer mit Feld `user` + Regeln `user = @request.auth.id`),
+- **Eigene Collection:** neue Migrationsdatei in `pb_migrations/`. Vorlagen: nur für einen selbst → `user_data`
+  in `1797811200_semihstudio_init.js` (Feld `user`, Regeln `user = @request.auth.id`); fürs ganze Team →
+  `orders` in `1797984000_semihstudio_auftraege.js` (Feld `created_by`, Team-Regeln),
   den Export in `pb_hooks/semihstudio.pb.js` ergänzen und die Datenschutzerklärung anpassen.
   Danach Server aktualisieren (siehe oben). In der App mit `syncedCollection('name')` aus `src/sync.js`
-  nutzen – dann funktioniert sie automatisch auch offline (Beispiel: `src/notes.js`).
+  nutzen (Team-Daten mit `{ owner: 'created_by' }`) – dann funktioniert sie automatisch auch offline
+  (Beispiel: `src/orders.js`).

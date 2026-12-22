@@ -214,7 +214,7 @@ export async function renderConfirmVerification(outlet, { token }) {
     await refreshAuth();
     card.innerHTML = `
       <h2>E-Mail bestätigt ✅</h2>
-      <p>Dein Konto ist freigeschaltet. Deine Notizen werden jetzt online gespeichert und auf allen Geräten synchronisiert.</p>
+      <p>Dein Konto ist freigeschaltet. Du siehst jetzt die Aufträge deines Teams – auf allen deinen Geräten.</p>
       <p class="muted small">Hast du die App auf einem anderen Gerät offen? Tippe dort auf „Ich habe bestätigt“.</p>
       <a class="btn primary" href="#/">${currentUser() ? 'Zur App' : 'Zur Anmeldung'}</a>`;
   } catch (err) {

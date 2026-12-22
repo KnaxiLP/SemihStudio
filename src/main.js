@@ -3,8 +3,8 @@ import { pb, currentUser, refreshAuth } from './api.js';
 import { HAS_SERVER } from './config.js';
 import { PRIVATE_MODE } from './legal/operator.js';
 import { platform } from './platform.js';
-import { route, startRouter, refresh } from './router.js';
-import { renderHome } from './views/home.js';
+import { route, startRouter, refresh, currentPath } from './router.js';
+import { renderOrders, renderNewOrder, renderOrderDetail } from './views/orders.js';
 import {
   renderLogin,
   renderRegister,
@@ -35,6 +35,8 @@ app.innerHTML = `
     <span class="sync-status" role="status" aria-live="polite" hidden></span>
     <nav class="account-nav"></nav>
   </header>
+
+  <nav class="main-nav" aria-label="Hauptmenü" hidden></nav>
 
   <section class="update-banner card notice-card" role="status" aria-live="polite" hidden></section>
 
@@ -69,6 +71,30 @@ function updateNav() {
 updateNav();
 pb?.authStore.onChange(updateNav);
 
+// Hauptmenü: am PC unter der Kopfzeile, am Handy als Leiste unten
+const mainNav = app.querySelector('.main-nav');
+function updateMainNav() {
+  const user = currentUser();
+  mainNav.hidden = !user?.verified;
+  document.body.classList.toggle('has-main-nav', !mainNav.hidden);
+  if (mainNav.hidden) return;
+  const items = [
+    { path: '/', icon: '📋', label: 'Aufträge', match: (p) => p === '/' || p.startsWith('/auftrag') },
+    user.is_admin && { path: '/admin', icon: '📊', label: 'Admin', match: (p) => p.startsWith('/admin') },
+    { path: '/konto', icon: '👤', label: 'Konto', match: (p) => p === '/konto' },
+  ].filter(Boolean);
+  const path = currentPath();
+  mainNav.innerHTML = items
+    .map(
+      (item) =>
+        `<a href="#${item.path}"${item.match(path) ? ' aria-current="page"' : ''}><span aria-hidden="true">${item.icon}</span> ${item.label}</a>`,
+    )
+    .join('');
+}
+updateMainNav();
+pb?.authStore.onChange(updateMainNav);
+window.addEventListener('hashchange', updateMainNav);
+
 // Offline-Anzeige oben: „Offline · 2 Änderungen warten“ bzw. „Synchronisiere…“
 const syncBadge = app.querySelector('.sync-status');
 onSyncStatus(({ online, pending, syncing }) => {
@@ -85,7 +111,7 @@ onSyncStatus(({ online, pending, syncing }) => {
 onSyncRejected((err) => toast(`Eine Änderung wurde nicht gespeichert: ${errorMessage(err)}`, 'error'));
 
 // Seiten
-route('/', renderHome);
+route('/', renderOrders);
 if (!PRIVATE_MODE) route('/impressum', (outlet) => renderLegalPage(outlet, 'impressum'));
 route('/datenschutz', (outlet) => renderLegalPage(outlet, 'datenschutz'));
 route('/nutzungsbedingungen', (outlet) => renderLegalPage(outlet, 'nutzungsbedingungen'));
@@ -99,6 +125,8 @@ if (HAS_SERVER) {
   route('/email-aendern/:token', renderConfirmEmailChange);
   route('/konto', renderAccount);
   route('/admin', renderAdmin);
+  route('/auftrag/neu', renderNewOrder);
+  route('/auftrag/:id', renderOrderDetail);
 }
 
 startRouter(document.querySelector('#view'));

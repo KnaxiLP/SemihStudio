@@ -56,7 +56,7 @@ nicht persönlich, gehört dein voller Name hinein.** Im öffentlichen Modus ist
 - **Kein Geld:** keine Werbung, keine Abos, keine Verkäufe, keine Spenden für den Dienst.
 - **Nicht in App-Stores** (Google Play usw.) veröffentlichen – das ist ein öffentliches Angebot.
 - Restrisiko, ehrlich gesagt: Website und App-Downloads auf GitHub sind öffentlich sichtbar (ohne Konto
-  nur eine lokale Notiz-App). Für ein kostenloses Hobbyprojekt ist das Risiko gering, aber nicht null.
+  nur eine Anmeldeseite). Für ein kostenloses Projekt ist das Risiko gering, aber nicht null.
 
 **Wechsel in den öffentlichen Modus** (sobald einer der Punkte oben nicht mehr passt):
 
@@ -69,6 +69,35 @@ nicht persönlich, gehört dein voller Name hinein.** Im öffentlichen Modus ist
 3. Datum der Rechtstexte erhöhen (Punkt 10), App-Version erhöhen und den Server auf dem Pi
    aktualisieren (`server/CLAUDE.md` → „Server aktualisieren“). Dann erscheint das Impressum,
    alle Nutzer stimmen den neuen Bedingungen zu, und die Registrierung braucht keinen Code mehr.
+
+---
+
+## 📋 Aufträge und Kundendaten – bitte lesen
+
+Seit Version 0.5.0 verwaltet das Team in SemihStudio **Aufträge mit Kundendaten und Preisen**. Das ändert die
+Lage gegenüber einer reinen Familien-App:
+
+- **Alle im Team sehen alles** – Kunden, Kontaktdaten, Preise, wer zuständig ist. Lade nur Leute ein, denen
+  du diese Daten anvertrauen darfst. Wer nicht mehr dabei ist: im Admin-Panel unter „Team“ löschen.
+- **Für Kundendaten gilt die DSGVO.** Name, Telefonnummer und E-Mail von Kunden für Aufträge zu speichern ist
+  keine „ausschließlich persönliche oder familiäre Tätigkeit“ – die Haushaltsausnahme (siehe oben) greift dafür
+  eher nicht. Das heißt:
+  - Trag in `src/legal/operator.js` deinen **vollen Namen** ein (Art. 13 DSGVO verlangt den Namen des
+    Verantwortlichen).
+  - Deine **Kunden** musst du selbst informieren, dass und wofür du ihre Daten speicherst (Art. 13 DSGVO), z. B.
+    mit einem kurzen Datenschutzhinweis im Angebot, in der Auftragsbestätigung oder auf deiner Website. Die
+    Datenschutzerklärung der App richtet sich nur an die Leute mit Konto.
+  - Nur eintragen, was für den Auftrag nötig ist, und erledigte Aufträge irgendwann löschen. Rechnungen und
+    andere steuerlich wichtige Unterlagen musst du getrennt aufbewahren (6–10 Jahre) – dafür ist die App nicht
+    gedacht.
+- **Verdient ihr mit den Aufträgen Geld?** Dann ist das ein Gewerbe bzw. eine freiberufliche Tätigkeit
+  (Gewerbeanmeldung, Finanzamt). Die App selbst bleibt ein internes Werkzeug fürs Team und bietet nichts
+  öffentlich an – vieles spricht dafür, dass sie dann kein eigenes Impressum braucht, sicher ist das aber nicht.
+  Die Rechtstexte beschreiben SemihStudio als **privates Projekt für Familie und Freunde**. Stimmt das nicht
+  mehr, müssen sie angepasst werden (Betreiber = dein Gewerbe, ggf. öffentlicher Modus) – dann am besten
+  einmal prüfen lassen.
+- Angehängte Dateien werden **nicht hochgeladen** – sie bleiben auf dem Gerät. Auf den Server kommt nur
+  „Datei X liegt auf dem Handy von Y“.
 
 ---
 
@@ -110,10 +139,11 @@ dann am besten mit ihnen zusammen als Betreiber auftreten.
 Für Bestätigungs- und Passwort-Mails braucht der Server einen E-Mail-Anbieter (SMTP), siehe
 [`server/CLAUDE.md`](server/CLAUDE.md).
 
-- Empfehlung: ein Anbieter mit Sitz in der EU, z. B. **Brevo** (Frankreich, kostenloser Tarif reicht am Anfang).
-- Schließe dort den **Auftragsverarbeitungsvertrag** ab (meist in den Kontoeinstellungen) und trage den
-  Anbieter in `src/legal/operator.js` → `PROCESSORS.email` ein.
-- Nutzt du stattdessen z. B. Gmail, musst du Google als Anbieter in der Datenschutzerklärung nennen.
+- Eingerichtet: das E-Mail-Postfach der Domain bei **Strato** (STRATO GmbH, Berlin) – steht schon in
+  `src/legal/operator.js` → `PROCESSORS.email`.
+- Schließe mit Strato den **Auftragsverarbeitungsvertrag** ab (kostenlos): Strato Kunden-Login →
+  Kontoinformation → Auftragsverarbeitung. PDF speichern.
+- Wechselst du den Anbieter (z. B. Gmail), muss der neue Anbieter in `PROCESSORS.email` stehen.
 
 ### 5. GitHub Pages (Website)
 
@@ -147,8 +177,8 @@ Vertrag: Manche Privatkunden-Tarife verbieten den gewerblichen Betrieb von Serve
 ### 9. Verzeichnis der Verarbeitungstätigkeiten (empfohlen)
 
 Halte in einer kurzen Liste fest, welche Daten wofür verarbeitet werden. Die Datenschutzerklärung ist
-dafür eine gute Grundlage (Konto, Inhalte, E-Mails, Server-Protokolle, Backups – jeweils Zweck,
-Rechtsgrundlage, Speicherdauer, Dienstleister).
+dafür eine gute Grundlage (Konto, Aufträge mit Kundendaten, E-Mails, Server-Protokolle, Backups – jeweils
+Zweck, Rechtsgrundlage, Speicherdauer, Dienstleister). Mit Kundendaten ist das keine reine Empfehlung mehr.
 
 ### 10. Wenn du die Rechtstexte änderst
 

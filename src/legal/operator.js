@@ -35,8 +35,10 @@ export const OPERATOR = {
 
 // Dienstleister, die Daten im Auftrag verarbeiten (in der Datenschutzerklärung genannt)
 export const PROCESSORS = {
-  // Anbieter für den Versand von E-Mails (Bestätigung, Passwort vergessen, Anmelde-Warnung)
-  email: '[E-Mail-Versanddienst mit Firmenname und Anschrift, z. B. Brevo (Sendinblue SAS, 106 boulevard Haussmann, 75008 Paris, Frankreich)]',
+  // Anbieter für den Versand von E-Mails (Bestätigung, Passwort vergessen, Anmelde-Warnung).
+  // Eingerichtet ist das Postfach der Domain bei Strato – Auftragsverarbeitungsvertrag im Strato Kunden-Login
+  // abschließen (Kontoinformation -> Auftragsverarbeitung), siehe RECHTLICHES.md Punkt 4.
+  email: 'STRATO GmbH, Otto-Ostrowski-Straße 7, 10249 Berlin, Deutschland',
 };
 
 // Zuständige Datenschutz-Aufsichtsbehörde (die deines Bundeslandes), z. B.
@@ -48,7 +50,7 @@ export const SUPERVISORY_AUTHORITY = '[Datenschutz-Aufsichtsbehörde deines Bund
 // vorhandene Daten für neue Zwecke genutzt werden – dann werden alle gebeten, erneut zuzustimmen.
 // MUSS mit TERMS_VERSION in server/pb_hooks/semih_config.js übereinstimmen, und der Server muss
 // gleichzeitig aktualisiert werden (sonst schlägt die Registrierung fehl) – siehe RECHTLICHES.md, Punkt 10.
-export const LEGAL_VERSION = '2026-12-21';
+export const LEGAL_VERSION = '2026-12-22';
 export const LEGAL_DATE = '22. Dezember 2026';
 
 /** true, solange noch Platzhalter in [eckigen Klammern] stehen (oder im öffentlichen Modus Name/Anschrift fehlen). */

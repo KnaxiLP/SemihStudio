@@ -16,8 +16,11 @@
 // - Ändern zwei Geräte denselben Eintrag, gewinnt die zuletzt hochgeladene Änderung.
 // - Die Daten liegen je Konto getrennt auf dem Gerät und werden beim Abmelden gelöscht.
 //
-// Voraussetzung auf dem Server: Collection mit Feld "user" und den Regeln "user = @request.auth.id"
-// (wie notes und user_data, siehe server/CLAUDE.md → „Neue Daten-Arten hinzufügen“).
+// Voraussetzung auf dem Server: eine Collection mit einem Feld für die Person, die den Eintrag anlegt.
+// - Eigene Daten (nur für einen selbst): Feld "user", Regeln "user = @request.auth.id" (wie user_data).
+// - Team-Daten (alle sehen alles, z. B. Aufträge): Feld "created_by", Option { owner: 'created_by' }
+//   und Team-Regeln wie in pb_migrations/1797984000_semihstudio_auftraege.js.
+// Siehe server/CLAUDE.md → „Neue Daten-Arten hinzufügen“.
 
 import { pb, currentUser } from './api.js';
 
@@ -184,7 +187,8 @@ function enqueue(uid, entry) {
 
 function send(entry, uid) {
   const collection = pb.collection(entry.col);
-  if (entry.op === 'create') return collection.create({ ...entry.data, id: entry.id, user: uid });
+  // Wer den Eintrag anlegt, setzt immer der Server-Regel entsprechend das angemeldete Konto
+  if (entry.op === 'create') return collection.create({ ...entry.data, id: entry.id, [entry.owner ?? 'user']: uid });
   if (entry.op === 'update') return collection.update(entry.id, entry.data);
   return collection.delete(entry.id);
 }
@@ -261,16 +265,30 @@ export function flush() {
 const activeCollections = new Map(); // col -> Instanz (nur solange jemand zuschaut)
 
 /**
- * Offline-fähige Liste der eigenen Einträge einer Collection.
- * @param {string} col   Name der Collection auf dem Server, z. B. 'notes'
- * @param {{ sort?: string }} options   Sortierung, z. B. '-created' (neueste zuerst)
+ * Offline-fähige Liste aller Einträge einer Collection, die das Konto sehen darf.
+ * @param {string} col   Name der Collection auf dem Server, z. B. 'orders'
+ * @param {{ sort?: string, owner?: string }} options
+ *   sort:  Sortierung, z. B. '-created' (neueste zuerst)
+ *   owner: Feld, in dem steht, wer den Eintrag angelegt hat ('user' für eigene Daten, 'created_by' fürs Team)
  */
-export function syncedCollection(col, { sort = '-created' } = {}) {
+export function syncedCollection(col, { sort = '-created', owner = 'user' } = {}) {
   const uid = () => currentUser()?.id;
 
   function list() {
     const id = uid();
     return id ? sortRecords(loadCache(id, col), sort) : [];
+  }
+
+  /** Ein Eintrag aus dem Gerätespeicher (oder undefined). */
+  function get(recordId) {
+    const id = uid();
+    return id ? loadCache(id, col).find((r) => r.id === recordId) : undefined;
+  }
+
+  /** Wurde schon einmal vom Server geladen (oder etwas angelegt)? Sonst ist die leere Liste nur „noch nichts da“. */
+  function hasData() {
+    const id = uid();
+    return !!id && localStorage.getItem(storageKey(id, `col.${col}`)) !== null;
   }
 
   function change(mutate, entry) {
@@ -286,8 +304,8 @@ export function syncedCollection(col, { sort = '-created' } = {}) {
   function create(data) {
     const id = newId();
     const stamp = nowStamp();
-    const record = { ...data, id, user: uid(), created: stamp, updated: stamp };
-    change((records) => [record, ...records], { col, op: 'create', id, data: { ...data } });
+    const record = { ...data, id, [owner]: uid(), created: stamp, updated: stamp };
+    change((records) => [record, ...records], { col, op: 'create', id, owner, data: { ...data } });
     return record;
   }
 
@@ -385,7 +403,7 @@ export function syncedCollection(col, { sort = '-created' } = {}) {
     };
   }
 
-  const api = { list, create, update, remove, isPending, refresh, watch };
+  const api = { list, get, hasData, create, update, remove, isPending, refresh, watch };
   return api;
 }
 

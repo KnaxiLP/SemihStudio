@@ -5,7 +5,7 @@
 #   sudo /opt/semihstudio/scripts/backup-test.sh /pfad/zu.zip    # z. B. eine Kopie vom USB-Stick
 #
 # Entpackt das Backup in einen Testordner, startet PocketBase damit auf Port 8099 (nur lokal) und zählt
-# Konten, Notizen und App-Daten. Danach wird alles wieder gelöscht. Es werden keine E-Mails verschickt.
+# Konten, Aufträge und App-Daten. Danach wird alles wieder gelöscht. Es werden keine E-Mails verschickt.
 set -euo pipefail
 
 INSTALL_DIR=/opt/semihstudio
@@ -41,7 +41,12 @@ routerAdd("GET", "/wiederherstellung-test", (e) => {
   const count = (name) => {
     try { return $app.countRecords(name); } catch (_) { return -1; }
   };
-  return e.json(200, { konten: count("users"), notizen: count("notes"), app_daten: count("user_data") });
+  return e.json(200, {
+    konten: count("users"),
+    auftraege: count("orders"), // -1 = Backup von vor Version 0.5.0 (noch keine Aufträge)
+    notizen: count("notes"),
+    app_daten: count("user_data"),
+  });
 });
 HOOK
 
@@ -59,5 +64,6 @@ RESULT="$(curl -fs "http://127.0.0.1:$PORT/wiederherstellung-test")" || { cat "$
 num() { grep -oP "\"$1\":\K-?[0-9]+" <<< "$RESULT"; }
 [ "$(num konten)" -ge 0 ] && [ "$(num notizen)" -ge 0 ] || fail "Tabellen fehlen im Backup: $RESULT"
 
-echo "✅ Wiederherstellung funktioniert: $(num konten) Konten, $(num notizen) Notizen, $(num app_daten) App-Daten."
+AUFTRAEGE="$(num auftraege)"; [ "$AUFTRAEGE" -ge 0 ] || AUFTRAEGE="(noch keine)"
+echo "✅ Wiederherstellung funktioniert: $(num konten) Konten, $AUFTRAEGE Aufträge, $(num app_daten) App-Daten."
 echo "   Echte Wiederherstellung: Admin-Bereich → Settings → Backups → Backup hochladen/auswählen → Restore."

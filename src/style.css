@@ -32,6 +32,11 @@
   box-sizing: border-box;
 }
 
+/* „hidden“ gilt immer – auch für Buttons, die sonst display: inline-flex haben */
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   margin: 0;
@@ -246,6 +251,9 @@ a:focus-visible {
 input[type='text'],
 input[type='email'],
 input[type='password'],
+input[type='search'],
+input[type='date'],
+select,
 textarea {
   width: 100%;
   min-width: 0;
@@ -263,7 +271,13 @@ textarea {
   resize: vertical;
 }
 
+textarea.plain {
+  font-family: inherit;
+  font-size: inherit;
+}
+
 input:focus,
+select:focus,
 textarea:focus {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
@@ -337,43 +351,542 @@ textarea:focus {
   background: color-mix(in srgb, var(--ok) 12%, transparent);
 }
 
-/* ------------------------------------------------------------------ Notizen */
-.note-form {
-  display: flex;
-  gap: 8px;
-  margin: 12px 0;
+/* ------------------------------------------------------------------ Allgemein */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-.note-form input {
+.pending {
+  opacity: 0.7;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.page-head h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.inline-form {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+.inline-form input {
   flex: 1;
 }
 
-.notes {
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.grid-2.stack {
+  margin: 14px 0;
+}
+
+/* Eingabefelder nebeneinander auf einer Linie, auch wenn eine Beschriftung zweizeilig ist */
+.grid-2 > label {
+  align-content: end;
+}
+
+.stack-label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.card h3 {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+}
+
+.card h3 + h3,
+.card div + h3 {
+  margin-top: 18px;
+}
+
+/* Umschalter (Filter, Status) */
+.filters,
+.status-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.chip:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+}
+
+.chip .count:empty {
+  display: none;
+}
+
+.chip .count {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+/* ------------------------------------------------------------------ Status-Farben */
+.s-neu {
+  --status: var(--accent-2);
+}
+
+.s-in_arbeit {
+  --status: var(--warn);
+}
+
+.s-wartet {
+  --status: #b07cff;
+}
+
+.s-fertig {
+  --status: var(--ok);
+}
+
+.s-abgesagt {
+  --status: var(--muted);
+}
+
+.status-pill {
+  flex: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+  color: var(--status);
+  background: color-mix(in srgb, var(--status) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--status) 40%, transparent);
+  white-space: nowrap;
+}
+
+.status-picker .chip[aria-pressed='true'] {
+  background: var(--status);
+  color: #fff;
+}
+
+.status-picker .chip.s-in_arbeit[aria-pressed='true'],
+.status-picker .chip.s-fertig[aria-pressed='true'] {
+  color: #111;
+}
+
+/* ------------------------------------------------------------------ Auftragsliste */
+.orders {
+  display: grid;
+  gap: 12px;
+}
+
+.order-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 
-.notes li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
+.order-item {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 14px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-left: 4px solid var(--status, var(--border));
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.order-item:hover {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+}
+
+.order-item[data-status='neu'] {
+  --status: var(--accent-2);
+}
+
+.order-item[data-status='in_arbeit'] {
+  --status: var(--warn);
+}
+
+.order-item[data-status='wartet'] {
+  --status: #b07cff;
+}
+
+.order-item[data-status='fertig'] {
+  --status: var(--ok);
+}
+
+.order-item[data-status='abgesagt'] {
+  --status: var(--muted);
+  opacity: 0.75;
+}
+
+.order-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.order-title {
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
-.notes li span,
-.notes li input {
-  flex: 1;
-  min-width: 0;
+.order-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 0.85rem;
+  color: var(--muted);
 }
 
-.notes .pending {
-  opacity: 0.7;
+.due.overdue {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.due.soon {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.money.unpaid {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.money.paid {
+  color: var(--ok);
+}
+
+/* ------------------------------------------------------------------ Auftrag (Detail) */
+.order-page {
+  display: grid;
+  gap: 16px;
+}
+
+.title-input {
+  font-size: 1.3rem !important;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.pending-note {
+  color: var(--warn);
+  margin: 10px 0 0;
+}
+
+.paid-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: end;
+  padding-bottom: 10px;
+  font-weight: 600;
+}
+
+.paid-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ok);
+}
+
+.checklist,
+.file-list,
+.mini-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.checklist li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.checklist .task-done {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--ok);
+}
+
+.checklist .task-text {
+  flex: 1;
+  border-color: transparent;
+  background: transparent;
+  padding: 6px 8px;
+}
+
+.checklist .task-text:hover {
+  border-color: var(--border);
+}
+
+.checklist li.done .task-text {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.file-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.file-thumb {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  font-size: 1.4rem;
+}
+
+.file-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.file-info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+.file-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lightbox {
+  max-width: min(960px, 96vw);
+  max-height: 94vh;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.lightbox::backdrop {
+  background: rgb(0 0 0 / 75%);
+}
+
+.lightbox img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(94vh - 90px);
+  margin: 0 auto;
+  border-radius: 8px;
+}
+
+/* ------------------------------------------------------------------ Hauptmenü */
+.main-nav {
+  display: flex;
+  gap: 6px;
+  margin: -6px 0 16px;
+}
+
+.main-nav[hidden] {
+  display: none;
+}
+
+.main-nav a {
+  padding: 8px 14px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.main-nav a:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.main-nav a[aria-current='page'] {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+@media (max-width: 640px) {
+  .main-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    margin: 0;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    gap: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+
+  .main-nav a {
+    flex: 1;
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 6px 4px;
+    font-size: 0.75rem;
+  }
+
+  .main-nav a span {
+    font-size: 1.25rem;
+  }
+
+  body.has-main-nav {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+
+  body.has-main-nav .toast {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ------------------------------------------------------------------ Admin-Panel */
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs a {
+  padding: 8px 14px;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.tabs a[aria-current='page'] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.tab-body {
+  display: grid;
+  gap: 16px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 560px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tile {
+  display: grid;
+  gap: 2px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.tile-value {
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.tile-label {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.tile.bad .tile-value,
+td.bad {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.tile.warn .tile-value {
+  color: var(--warn);
+}
+
+.tile.good .tile-value {
+  color: var(--ok);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.people {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.people th,
+.people td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.people th:not(:first-child),
+.people td:not(:first-child) {
+  text-align: right;
+}
+
+.people th {
+  color: var(--muted);
+  font-weight: 600;
 }
 
 .icon-btn {

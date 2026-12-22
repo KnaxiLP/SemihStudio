@@ -16,13 +16,15 @@ Mit **Konten und Online-Speicher**: Der Server ([PocketBase](https://pocketbase.
 eigenen Raspberry Pi und ist über einen Cloudflare Tunnel erreichbar. Ohne Server bzw. ohne Konto
 funktioniert die App weiterhin rein lokal.
 
-Was die Basis schon kann (die Notizen sind nur ein Beispiel für spätere Funktionen):
+Was die App kann:
 
 | Bereich | Funktionen |
 |---|---|
+| Aufträge | Team-Aufträge mit Status (Neu, In Arbeit, Wartet, Fertig, Abgesagt), Fälligkeit, Zuständigkeit, Kunde & Kontakt, Preis & bezahlt, Checkliste; Filter (Offen, Meine, Fertig) und Suche |
+| Dateien | Fotos/Dateien an Aufträge hängen – bleiben **auf dem Gerät**, das Team sieht „liegt auf dem Handy von …“ |
 | Konto | Registrieren mit Einladungscode/-link, Anmelden, E-Mail bestätigen, Passwort vergessen/ändern, E-Mail-Adresse ändern, auf allen Geräten abmelden, Daten herunterladen, Konto löschen |
 | Profil | Anzeigename, Profilbild (wird auf dem Gerät verkleinert, nur für dich sichtbar) |
-| Admin | Einladungslink verschicken, Code erneuern, Konten ansehen/löschen – für Konten mit der E-Mail eines Server-Admins |
+| Admin-Panel | Übersicht (offen, überfällig, unbezahlt, Einnahmen, wer hat was), CSV-Export, Team verwalten, Einladungslink – für Konten mit der E-Mail eines Server-Admins |
 | Offline | Online-Daten auch ohne Internet ansehen und ändern, wird automatisch synchronisiert (`src/sync.js`); die Website startet offline |
 | Updates | Android und Windows aktualisieren sich selbst |
 
@@ -31,7 +33,9 @@ Was die Basis schon kann (die Notizen sind nur ein Beispiel für spätere Funkti
 ```
 src/                 Die App (hier entwickelst du)
   main.js            Start, Kopf-/Fußzeile, Seiten
-  views/             Seiten: Start (Notizen), Anmelden/Registrieren, Konto, Admin, Rechtsseiten
+  orders.js          Aufträge: Daten, Team-Namen, Status, Geld, Geräte
+  localfiles.js      Angehängte Dateien auf dem Gerät (IndexedDB), Öffnen/Teilen
+  views/             Seiten: Aufträge (Liste, neu, Detail), Anmelden/Registrieren, Konto, Admin-Panel, Rechtsseiten
   legal/             Datenschutz, Nutzungsbedingungen, Impressum + Betreiberangaben, privater Modus
   api.js             Verbindung zum Server (+ saveData/loadData für neue Funktionen)
   sync.js            Offline-fähiger Online-Speicher (syncedCollection) – Basis für neue Funktionen

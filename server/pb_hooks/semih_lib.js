@@ -63,11 +63,17 @@ function setInviteCode(code) {
 function isAppAdmin(user) {
   if (!user || user.collection().name !== "users" || !user.verified()) return false;
   try {
-    $app.findAuthRecordByEmail("_superusers", user.email());
-    return true;
+    // Genau gleich geschrieben – so prüfen es auch die Regeln der Aufträge (Migration „auftraege“)
+    return $app.findAuthRecordByEmail("_superusers", user.email()).email() === user.email();
   } catch (_) {
     return false;
   }
+}
+
+/** Name, unter dem das Team jemanden sieht: Anzeigename, sonst der Teil der E-Mail-Adresse vor dem @. */
+function teamName(user) {
+  const name = user.getString("name").trim();
+  return name !== "" ? name : user.email().split("@")[0];
 }
 
 /** Bricht mit 403 ab, wenn der angemeldete Nutzer kein Admin ist. */
@@ -84,4 +90,5 @@ module.exports = {
   setInviteCode,
   isAppAdmin,
   requireAppAdmin,
+  teamName,
 };

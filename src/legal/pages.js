@@ -82,8 +82,8 @@ export function datenschutzHtml() {
     <h3>2. Das Wichtigste in Kürze</h3>
     <ul>
       ${PRIVATE_MODE ? '<li>SemihStudio ist ein <strong>privates, kostenloses Hobbyprojekt</strong>. Konten gibt es nur auf persönliche Einladung.</li>' : ''}
-      <li>Du kannst SemihStudio <strong>ohne Konto</strong> nutzen. Deine Daten bleiben dann nur auf deinem Gerät.</li>
-      <li>Mit einem <strong>Konto</strong> speichern wir deine E-Mail-Adresse und deine Inhalte (z. B. Notizen) auf unserem Server, damit du sie auf allen Geräten hast.</li>
+      <li>Mit SemihStudio verwaltet ein <strong>Team</strong> gemeinsam Aufträge. Alle Konten im Team sehen alle Aufträge – einschließlich der Angaben zu Kunden und Preisen.</li>
+      <li>Wir speichern deine E-Mail-Adresse und die Aufträge auf unserem Server, damit das Team sie auf allen Geräten hat. <strong>Angehängte Dateien und Fotos werden nicht hochgeladen</strong> – sie bleiben auf deinem Gerät.</li>
       <li>Wir verwenden <strong>keine Werbung, kein Tracking, keine Analyse-Tools und keine Cookies</strong>. Wir verkaufen keine Daten.</li>
       <li>Du kannst deine Daten jederzeit in der App <strong>herunterladen</strong> und dein Konto <strong>selbst löschen</strong>.</li>
     </ul>
@@ -125,23 +125,49 @@ export function datenschutzHtml() {
         Das Profilbild wird schon auf deinem Gerät auf 256 × 256 Pixel verkleinert (dabei gehen versteckte
         Zusatzangaben wie der Aufnahmeort verloren) und ist auf dem Server nur für dich abrufbar.</li>
     </ul>
+    <p>
+      <strong>Was das Team von dir sieht:</strong> deinen Anzeigenamen – oder, wenn du keinen festlegst, den Teil
+      deiner E-Mail-Adresse vor dem @ – damit klar ist, wer einen Auftrag angelegt hat, wer zuständig ist und auf
+      wessen Gerät eine Datei liegt. Deine E-Mail-Adresse und dein Profilbild sehen die anderen nicht.
+    </p>
     ${PRIVATE_MODE ? '<p>Den Einladungscode prüfen wir nur bei der Registrierung; er wird nicht in deinem Konto gespeichert.</p>' : ''}
     <p>
       <strong>Kontenübersicht für Admins:</strong> Der Betreiber sieht in der App eine Liste aller Konten mit
       E-Mail-Adresse, Anzeigename, Registrierungsdatum und ob die Adresse bestätigt ist – damit er prüfen kann,
       dass nur Eingeladene ein Konto haben, und Missbrauch beenden kann (Art. 6 Abs. 1 lit. f DSGVO). Profilbilder
-      und Inhalte sind dort nicht zu sehen.
+      sind dort nicht zu sehen. Außerdem sieht er eine Übersicht über alle Aufträge (Anzahl, Fälligkeiten,
+      Beträge, wer wie viele offene Aufträge hat) und kann sie als Tabelle herunterladen.
     </p>
     <p>
-      Zweck ist die Bereitstellung deines Kontos und der Online-Speicherung. Rechtsgrundlage ist die Erfüllung
-      des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Ohne diese Angaben ist kein Konto möglich; die App
-      kannst du aber weiterhin ohne Konto lokal nutzen.
+      Zweck ist die Bereitstellung deines Kontos und der gemeinsamen Arbeit im Team. Rechtsgrundlage ist die
+      Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Ohne diese Angaben ist kein Konto möglich.
     </p>
 
-    <h3>6. Deine Inhalte</h3>
+    <h3>6. Aufträge im Team</h3>
     <p>
-      Inhalte, die du online speicherst (z. B. Notizen und App-Daten), speichern wir, damit du sie auf allen
-      deinen Geräten nutzen kannst (Art. 6 Abs. 1 lit. b DSGVO). Andere Nutzer können deine Inhalte nicht sehen.
+      Aufträge mit allem, was dazugehört – Titel, Beschreibung, Status, Fälligkeit, Kunde und Kontakt, Preis und
+      ob bezahlt ist, zuständige Person, Checkliste und Datei-Einträge – speichern wir auf unserem Server. Sie sind
+      für das <strong>ganze Team</strong> sichtbar und können von allen bearbeitet werden; Team sind alle Konten mit
+      bestätigter E-Mail-Adresse. Bei jedem Auftrag, jedem Checklisten-Punkt und jedem Datei-Eintrag wird
+      gespeichert, wer ihn angelegt hat. Zweck ist die gemeinsame Verwaltung der Aufträge (Art. 6 Abs. 1 lit. b DSGVO).
+    </p>
+    <p>
+      <strong>Dateien und Fotos</strong>, die du an einen Auftrag hängst, werden <strong>nicht hochgeladen</strong>.
+      Auf den Server kommt nur ein Eintrag mit Dateiname, Größe, Dateityp, der Art deines Geräts (z. B. „Handy“)
+      und einer zufälligen Gerätekennung – damit das Team sieht, dass es die Datei gibt und auf wessen Gerät sie liegt.
+    </p>
+    <p>
+      <strong>Daten von Kunden:</strong> In Aufträgen können Angaben über Kunden stehen (z. B. Name, Telefonnummer,
+      E-Mail-Adresse). Sie werden nur für die Durchführung des jeweiligen Auftrags verwendet
+      (Art. 6 Abs. 1 lit. b DSGVO) und gelöscht, wenn der Auftrag gelöscht wird.
+    </p>
+    <p>
+      Löschst du dein Konto, bleiben die Aufträge für das Team erhalten; der Verweis auf dich wird entfernt, deine
+      Datei-Einträge werden gelöscht. Stehen in einem Auftrag Angaben über dich, kannst du sie vorher ändern oder
+      uns um Löschung bitten. Notizen aus einer früheren Testversion der App und sonstige App-Daten bleiben nur für
+      dich sichtbar gespeichert, bis du dein Konto löschst; sie sind im Daten-Export enthalten.
+    </p>
+    <p>
       Die Übertragung ist verschlüsselt; auf dem Server liegen die Inhalte jedoch nicht Ende-zu-Ende-verschlüsselt.
       Der Betreiber hat als Administrator technisch Zugriff, sieht sich Inhalte aber nur an, wenn das zur Behebung
       technischer Störungen, zur Prüfung einer Meldung über rechtswidrige Inhalte oder aufgrund einer
@@ -172,18 +198,21 @@ export function datenschutzHtml() {
     </p>
     <ul>
       <li>deine Anmeldung (ein Zugangs-Token; es bleibt bis zu 30 Tage gültig und wird bei jeder Nutzung erneuert),</li>
-      <li>ohne Konto: deine lokalen Notizen,</li>
-      <li>mit Konto: eine Kopie deiner Online-Inhalte, noch nicht hochgeladene Änderungen und dein Profilbild –
+      <li>eine Kopie der Aufträge und der Namen im Team, noch nicht hochgeladene Änderungen und dein Profilbild –
         damit die App auch <strong>ohne Internet</strong> funktioniert. Änderungen werden hochgeladen, sobald
         wieder eine Verbindung besteht,</li>
+      <li>Dateien und Fotos, die du an Aufträge hängst, sowie eine zufällige Gerätekennung (für „liegt auf diesem
+        Gerät“),</li>
       <li>auf der Website zusätzlich die Programmdateien der App (über einen sogenannten Service Worker), damit sie
         auch offline startet – darin sind keine persönlichen Daten.</li>
     </ul>
     <p>
       Das ist für die Funktion der App unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG) und erfordert keine
       Einwilligung. Es werden keine Cookies und keine Tracking-Technologien eingesetzt. Beim Abmelden werden die
-      Anmeldung und die Kopie deiner Online-Daten vom Gerät gelöscht. Unter „Konto“ kannst du außerdem alle
-      anderen Geräte abmelden.
+      Anmeldung und die Kopie der Online-Daten vom Gerät gelöscht. Angehängte Dateien bleiben auf dem Gerät, damit
+      du sie nach dem nächsten Anmelden wieder öffnen kannst; sie werden gelöscht, wenn du sie im Auftrag entfernst,
+      wenn du dein Konto löschst oder wenn du den Speicher der App bzw. des Browsers löschst. Unter „Konto“ kannst
+      du außerdem alle anderen Geräte abmelden.
     </p>
 
     <h3>10. Empfänger und Übermittlung in die USA</h3>
@@ -197,7 +226,9 @@ export function datenschutzHtml() {
 
     <h3>11. Wie lange speichern wir deine Daten?</h3>
     <ul>
-      <li>Konto und Inhalte: bis du dein Konto löschst. Die Löschung erfolgt sofort in unserer Datenbank.</li>
+      <li>Konto: bis du dein Konto löschst. Die Löschung erfolgt sofort in unserer Datenbank.</li>
+      <li>Aufträge (mit Kundendaten und Checkliste): bis sie jemand aus dem Team oder der Betreiber löscht.</li>
+      <li>Datei-Einträge: bis die Datei aus dem Auftrag entfernt, der Auftrag gelöscht oder dein Konto gelöscht wird.</li>
       <li>Anzeigename und Profilbild: bis du sie entfernst oder dein Konto löschst.</li>
       <li>Sicherungskopien (Backups): werden täglich erstellt und nach spätestens 7 Tagen überschrieben.</li>
       <li>Server-Protokolle: 7 Tage.</li>
@@ -260,8 +291,9 @@ export function nutzungsbedingungenHtml() {
 
     <h3>§ 2 Leistungen</h3>
     <p>
-      (1) Die App ist kostenlos. Ohne Konto werden deine Daten nur lokal auf deinem Gerät gespeichert.
-      Mit einem Konto speichern wir deine Inhalte auf unserem Server und synchronisieren sie zwischen deinen Geräten.
+      (1) Die App ist kostenlos. Mit einem Konto gehörst du zum Team: Ihr verwaltet gemeinsam Aufträge, die wir auf
+      unserem Server speichern und zwischen allen Geräten synchronisieren. Angehängte Dateien bleiben auf dem Gerät,
+      auf dem sie angehängt wurden.
     </p>
     <p>
       (2) Wir betreiben den Dienst auf eigener Hardware und bemühen uns um eine möglichst gute Erreichbarkeit,
@@ -298,19 +330,29 @@ export function nutzungsbedingungenHtml() {
       <li>auf Konten oder Daten anderer zugreifen oder dies versuchen.</li>
     </ul>
 
-    <h3>§ 5 Deine Inhalte</h3>
+    <h3>§ 5 Deine Inhalte und das Team</h3>
     <p>
-      (1) Deine Inhalte bleiben deine. Du räumst uns nur die Rechte ein, die technisch nötig sind, um sie für
-      dich zu speichern, zu übertragen und zu sichern (Backups).
+      (1) Du räumst uns nur die Rechte ein, die technisch nötig sind, um deine Inhalte zu speichern, zu übertragen
+      und zu sichern (Backups), und dem Team die Rechte, die für die gemeinsame Arbeit an den Aufträgen nötig sind.
     </p>
     <p>
-      (2) Für deine Inhalte bist du selbst verantwortlich. Wir prüfen sie nicht vorab. Erhalten wir einen
+      (2) Aufträge sind für alle im Team sichtbar und können von allen bearbeitet werden. Löschen kann einen
+      Auftrag, wer ihn angelegt hat, und der Betreiber. Aufträge gehören dem Team: Löschst du dein Konto, bleiben
+      sie erhalten.
+    </p>
+    <p>
+      (3) Trag Angaben über andere Personen (z. B. Kunden) nur ein, soweit sie für den Auftrag nötig sind und du
+      sie dafür verwenden darfst – und keine besonders sensiblen Daten wie Gesundheitsangaben. Was du im Team
+      siehst, nutzt du nur für die gemeinsamen Aufträge und gibst es nicht unbefugt weiter.
+    </p>
+    <p>
+      (4) Für deine Inhalte bist du selbst verantwortlich. Wir prüfen sie nicht vorab. Erhalten wir einen
       begründeten Hinweis auf rechtswidrige Inhalte, prüfen wir ihn und dürfen solche Inhalte sperren oder
       entfernen. Über eine solche Maßnahme informieren wir dich mit Begründung, sofern das gesetzlich zulässig ist;
       du kannst uns dazu jederzeit schreiben.
     </p>
     <p>
-      (3) Wir erstellen regelmäßig Sicherungskopien, übernehmen aber keine Garantie gegen Datenverlust.
+      (5) Wir erstellen regelmäßig Sicherungskopien, übernehmen aber keine Garantie gegen Datenverlust.
       Sichere wichtige Daten zusätzlich selbst – zum Beispiel über „Meine Daten herunterladen“.
     </p>
 

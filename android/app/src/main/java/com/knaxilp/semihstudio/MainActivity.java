@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // Eigene Plugins vor super.onCreate registrieren
         registerPlugin(AppUpdatePlugin.class);
+        registerPlugin(FileOpenPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

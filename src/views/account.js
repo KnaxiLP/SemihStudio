@@ -1,5 +1,7 @@
 // Konto-Seite: Profil (Name, Bild), E-Mail-Adresse, Passwort, Geräte, Datenexport, Admin, Konto löschen.
 import { pb, currentUser, refreshAuth, exportMyData } from '../api.js';
+import { localFilesUsage, deleteLocalFilesOf } from '../localfiles.js';
+import { formatSize } from '../orders.js';
 import { isNativeApp } from '../platform.js';
 import { navigate } from '../router.js';
 import {
@@ -119,14 +121,15 @@ export async function renderAccount(outlet) {
       <div class="actions" data-needs-server="2">
         <button type="button" class="btn" data-action="logout-all">Auf allen anderen Geräten abmelden</button>
       </div>
+      <p class="muted small local-files" hidden></p>
     </section>
 
     ${
       user.is_admin
         ? `<section class="card">
             <h2>Admin</h2>
-            <p>Einladungslink verschicken, Einladungscode erneuern und Konten verwalten.</p>
-            <a class="btn primary" href="#/admin">Admin-Bereich öffnen</a>
+            <p>Übersicht über alle Aufträge, Team verwalten und Leute einladen.</p>
+            <a class="btn primary" href="#/admin">Admin-Panel öffnen</a>
           </section>`
         : ''
     }
@@ -134,9 +137,10 @@ export async function renderAccount(outlet) {
     <section class="card danger-zone">
       <h2>Konto löschen</h2>
       <p>
-        Dein Konto und alle online gespeicherten Daten (z. B. Notizen) werden <strong>sofort und endgültig</strong>
-        gelöscht. Aus den Sicherungskopien verschwinden sie automatisch nach spätestens 7 Tagen.
-        Tipp: Lade vorher deine Daten herunter.
+        Dein Konto, dein Profil und deine Datei-Einträge werden <strong>sofort und endgültig</strong> gelöscht,
+        ebenso die Dateien, die du auf diesem Gerät angehängt hast. Aus den Sicherungskopien verschwindet alles
+        automatisch nach spätestens 7 Tagen. Die <strong>Aufträge</strong>, die du angelegt hast, gehören dem Team
+        und bleiben erhalten – ohne Hinweis auf dich. Tipp: Lade vorher deine Daten herunter.
       </p>
       <form class="stack delete-form" novalidate>
         <label>Zur Sicherheit: dein Passwort
@@ -150,6 +154,16 @@ export async function renderAccount(outlet) {
 
   const avatarEl = outlet.querySelector('.profile .avatar');
   loadAvatar(avatarEl, user);
+
+  // Angehängte Dateien, die auf diesem Gerät liegen
+  localFilesUsage().then(({ count, bytes }) => {
+    const el = outlet.querySelector('.local-files');
+    if (!el || !count) return;
+    el.textContent =
+      `Auf diesem Gerät liegen ${count} angehängte Datei${count === 1 ? '' : 'en'} (${formatSize(bytes)}). ` +
+      'Sie bleiben beim Abmelden hier, damit du sie beim nächsten Anmelden wieder öffnen kannst.';
+    el.hidden = false;
+  });
 
   // Funktionen, die ein aktuelles Server-Update brauchen, bei älterem Server ausblenden
   serverApiVersion()
@@ -353,6 +367,7 @@ export async function renderAccount(outlet) {
         // Passwort prüfen, dann löschen
         await pb.collection('users').authWithPassword(user.email, password);
         await pb.collection('users').delete(user.id);
+        await deleteLocalFilesOf(user.id);
         logout(user.id);
         toast('Dein Konto und alle Online-Daten wurden gelöscht.', 'success');
         navigate('/');

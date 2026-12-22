@@ -72,13 +72,15 @@ function createWindow() {
 
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
 
-  // Externe Links (http/https) im Standard-Browser öffnen statt in der App.
+  // Externe Links (http/https) im Standard-Browser öffnen statt in der App,
+  // mailto:/tel: (Kunden-Kontakt bei Aufträgen) im E-Mail- bzw. Telefon-Programm.
+  const external = /^(https?:\/\/|mailto:|tel:)/i;
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    if (external.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (event, url) => {
-    if (/^https?:\/\//i.test(url)) {
+    if (external.test(url)) {
       event.preventDefault();
       shell.openExternal(url);
     }

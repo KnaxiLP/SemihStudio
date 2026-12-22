@@ -1,9 +1,10 @@
-// Anmelden, Registrieren, Passwort vergessen, E-Mail bestätigen, neues Passwort festlegen.
+// Anmelden, Registrieren, Passwort vergessen, E-Mail bestätigen, neues Passwort, neue E-Mail-Adresse.
 import { pb, currentUser, refreshAuth } from '../api.js';
 import { LEGAL_VERSION, PRIVATE_MODE } from '../legal/operator.js';
 import { bindLegalLinks } from './legal.js';
 import { navigate } from '../router.js';
 import { esc, toast, errorMessage, withBusy } from '../util.js';
+import { confirmEmailChange } from '../session.js';
 
 const PASSWORD_HINT = 'Mindestens 10 Zeichen. Am besten ein langer Satz oder ein Passwort-Manager.';
 
@@ -63,9 +64,11 @@ export function renderLogin(outlet) {
 }
 
 // ---------------------------------------------------------------------------- Registrieren
-export function renderRegister(outlet) {
+export function renderRegister(outlet, params = {}) {
   document.title = 'Registrieren – SemihStudio';
   if (currentUser()) return navigate('/');
+  // Einladungslink (#/registrieren?code=…) füllt den Code schon aus
+  const inviteFromLink = String(params.code || '').slice(0, 40);
 
   outlet.innerHTML = `
     <section class="card narrow">
@@ -74,7 +77,7 @@ export function renderRegister(outlet) {
       <form class="stack" novalidate>
         ${PRIVATE_MODE ? `<label>Einladungscode
           <input name="invite" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
-                 placeholder="XXXX-XXXX-XXXX" required />
+                 placeholder="XXXX-XXXX-XXXX" value="${esc(inviteFromLink)}" required />
         </label>` : ''}
         <label>E-Mail-Adresse
           <input name="email" type="email" autocomplete="email" required />
@@ -263,6 +266,63 @@ export function renderResetPassword(outlet, { token }) {
           <a class="btn primary" href="#/login">Anmelden</a>`;
       } catch (err) {
         showError(form, errorMessage(err, 'Der Link ist ungültig oder abgelaufen. Fordere einen neuen an.'));
+      }
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------- Neue E-Mail bestätigen (Link aus E-Mail)
+/** Neue Adresse aus dem Link lesen (steht unverschlüsselt im Token) – nur zur Anzeige. */
+function newEmailFromToken(token) {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(payload)).newEmail || '';
+  } catch {
+    return '';
+  }
+}
+
+export function renderConfirmEmailChange(outlet, { token }) {
+  document.title = 'Neue E-Mail-Adresse – SemihStudio';
+  const newEmail = newEmailFromToken(token);
+  outlet.innerHTML = `
+    <section class="card narrow">
+      <h2>Neue E-Mail-Adresse bestätigen</h2>
+      <p>${newEmail ? `Dein Konto bekommt die Adresse <strong>${esc(newEmail)}</strong>.` : 'Dein Konto bekommt die neue Adresse.'}
+         Gib zur Sicherheit dein Passwort ein.</p>
+      <form class="stack" novalidate>
+        <label>Passwort
+          <input name="password" type="password" autocomplete="current-password" required />
+        </label>
+        <p class="form-error" role="alert" hidden></p>
+        <button type="submit" class="btn primary">E-Mail-Adresse ändern</button>
+      </form>
+    </section>
+  `;
+
+  const form = outlet.querySelector('form');
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    showError(form, '');
+    const password = form.elements.password.value;
+    if (!password) return showError(form, 'Bitte gib dein Passwort ein.');
+
+    await withBusy(form.querySelector('button[type=submit]'), 'Ändere…', async () => {
+      try {
+        await confirmEmailChange(token, password);
+        pb.authStore.clear(); // mit der neuen Adresse neu anmelden
+        form.closest('.card').innerHTML = `
+          <h2>E-Mail-Adresse geändert ✅</h2>
+          <p>Melde dich ab jetzt mit ${newEmail ? `<strong>${esc(newEmail)}</strong>` : 'deiner neuen Adresse'} an.
+             Die alte Adresse hat eine kurze Info bekommen.</p>
+          <a class="btn primary" href="#/login">Anmelden</a>`;
+      } catch (err) {
+        showError(
+          form,
+          err.status === 400 && err.response?.data?.password
+            ? 'Das Passwort ist falsch.'
+            : errorMessage(err, 'Der Link ist ungültig oder abgelaufen. Fordere unter „Konto“ einen neuen an.'),
+        );
       }
     });
   });

@@ -4,11 +4,12 @@
 module.exports = {
   // Version der Nutzungsbedingungen/Datenschutzerklärung, der bei der Registrierung zugestimmt wird.
   // MUSS mit LEGAL_VERSION in src/legal/operator.js übereinstimmen.
-  // Bei Änderungen an den Rechtstexten hier UND dort das Datum erhöhen.
+  // Nur erhöhen, wenn Nutzer neu zustimmen müssen (siehe RECHTLICHES.md, Punkt 10) – dann hier UND dort.
   TERMS_VERSION: "2026-12-21",
 
   // Privater Modus: Konten nur mit Einladungscode (für Familie und Freunde).
-  // Der Code steht auf dem Server in /etc/semihstudio/semihstudio.env (SEMIH_INVITE_CODE=...).
+  // Der Code steht in der Datenbank (semih_settings, in der App unter Konto -> Admin-Bereich erneuerbar);
+  // Startwert aus /etc/semihstudio/semihstudio.env (SEMIH_INVITE_CODE=...), siehe semih_lib.js.
   // MUSS mit PRIVATE_MODE in src/legal/operator.js übereinstimmen – siehe RECHTLICHES.md.
   PRIVATE_MODE: true,
 };

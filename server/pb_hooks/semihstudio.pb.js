@@ -9,6 +9,10 @@
 // 2. Diese Nachweis-Felder kann man später nicht selbst verändern.
 // 3. Datenexport (DSGVO Art. 15 + 20): GET /api/semih/export liefert alle eigenen Daten als JSON.
 // 4. Status für die Überwachung: GET /api/semih/status (läuft der Server, gibt es frische Backups?).
+// 5. Konto: „Admin?“-Kennzeichen, auf allen Geräten abmelden, Hinweis an die alte Adresse bei E-Mail-Änderung.
+// 6. Admin-Bereich in der App: Einladungscode anzeigen/erneuern, Konten ansehen/löschen.
+//
+// Hilfsfunktionen (Einladungscode, Admin-Prüfung) stehen in semih_lib.js.
 
 // ---------------------------------------------------------------- 0. Admin nur lokal
 // Anfragen über den Cloudflare Tunnel tragen immer den Header CF-Connecting-IP (von Cloudflare gesetzt,
@@ -33,13 +37,13 @@ onRecordCreateRequest((e) => {
   if (!e.hasSuperuserAuth()) {
     const cfg = require(`${__hooks}/semih_config.js`);
 
-    // Privater Modus: Konten nur für Eingeladene. Der Code kommt aus der Umgebungsvariable
-    // SEMIH_INVITE_CODE (Datei /etc/semihstudio/semihstudio.env) und wird nirgends gespeichert.
+    // Privater Modus: Konten nur für Eingeladene. Der Code steht in der Datenbank (semih_settings) und
+    // kann von Admins in der App erneuert werden; der Startwert kommt aus SEMIH_INVITE_CODE
+    // (Datei /etc/semihstudio/semihstudio.env).
     if (cfg.PRIVATE_MODE) {
-      // Groß-/Kleinschreibung, Leerzeichen und Bindestriche spielen keine Rolle
-      const normalize = (value) => String(value ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-      const expected = normalize($os.getenv("SEMIH_INVITE_CODE"));
-      const given = normalize(e.requestInfo().body["invite_code"]);
+      const lib = require(`${__hooks}/semih_lib.js`);
+      const expected = lib.normalizeCode(lib.getInviteCode());
+      const given = lib.normalizeCode(e.requestInfo().body["invite_code"]);
 
       if (expected === "") {
         throw new BadRequestError(
@@ -113,6 +117,7 @@ routerAdd(
         id: user.id,
         email: user.email(),
         name: user.getString("name"),
+        profilbild: user.getString("avatar"),
         email_bestaetigt: user.verified(),
         erstellt: user.getString("created"),
         geaendert: user.getString("updated"),
@@ -184,5 +189,136 @@ routerAdd("GET", "/api/semih/status", (e) => {
     /* nicht eingerichtet */
   }
 
-  return e.json(200, { status: "ok", backupOk, backupCopyOk });
+  // apiVersion: Welche Funktionen dieser Server kann (die App blendet Neues aus, solange der Server älter ist).
+  //   2 = Konto-Funktionen (E-Mail ändern, überall abmelden, Admin-Bereich)
+  return e.json(200, { status: "ok", apiVersion: 2, backupOk, backupCopyOk });
 });
+
+// ---------------------------------------------------------------- 5. Konto
+// Die App erfährt bei jeder Anmeldung, ob das Konto Admin-Rechte hat (nur für die Anzeige –
+// die Admin-Schnittstellen prüfen das bei jeder Anfrage selbst).
+onRecordEnrich((e) => {
+  const auth = e.requestInfo?.auth;
+  if (auth && auth.collection().name === "users" && auth.id === e.record.id) {
+    const lib = require(`${__hooks}/semih_lib.js`);
+    e.record.withCustomData(true);
+    e.record.set("is_admin", lib.isAppAdmin(auth));
+  }
+  e.next();
+}, "users");
+
+// Bei der Anmeldung selbst gibt es noch kein requestInfo.auth -> dort direkt am Datensatz prüfen
+onRecordAuthRequest((e) => {
+  const lib = require(`${__hooks}/semih_lib.js`);
+  e.record.withCustomData(true);
+  e.record.set("is_admin", lib.isAppAdmin(e.record));
+  e.next();
+}, "users");
+
+// Auf allen Geräten abmelden: macht alle bisherigen Anmeldungen ungültig.
+// Das aktuelle Gerät bekommt direkt eine neue Anmeldung zurück und bleibt angemeldet.
+routerAdd(
+  "POST",
+  "/api/semih/logout-all",
+  (e) => {
+    const user = $app.findRecordById("users", e.auth.id);
+    user.refreshTokenKey();
+    $app.save(user);
+    return e.json(200, { token: user.newAuthToken() });
+  },
+  $apis.requireAuth("users"),
+);
+
+// E-Mail-Adresse geändert -> kurze Info an die ALTE Adresse (falls jemand Fremdes das war)
+onRecordConfirmEmailChangeRequest((e) => {
+  const oldEmail = e.record.email();
+  e.next();
+  try {
+    const meta = $app.settings().meta;
+    $app.newMailClient().send(
+      new MailerMessage({
+        from: { address: meta.senderAddress, name: meta.senderName },
+        to: [{ address: oldEmail }],
+        subject: `Deine E-Mail-Adresse bei ${meta.appName} wurde geändert`,
+        html:
+          "<p>Hallo,</p>" +
+          `<p>die E-Mail-Adresse deines ${meta.appName}-Kontos wurde gerade geändert. ` +
+          "Diese Adresse ist nicht mehr mit dem Konto verbunden.</p>" +
+          "<p><strong>Warst du das nicht?</strong> Dann antworte bitte sofort auf diese E-Mail bzw. " +
+          "melde dich beim Betreiber.</p>" +
+          `<p>Viele Grüße<br/>${meta.appName}</p>`,
+      }),
+    );
+  } catch (err) {
+    $app.logger().warn("Hinweis an alte E-Mail-Adresse nicht gesendet", "error", String(err));
+  }
+}, "users");
+
+// ---------------------------------------------------------------- 6. Admin-Bereich in der App
+// Admin = bestätigtes Konto mit derselben E-Mail-Adresse wie ein Admin-Konto des Servers (semih_lib.js).
+
+// Übersicht: Einladungscode + alle Konten (nur das Nötigste, keine Inhalte)
+routerAdd(
+  "GET",
+  "/api/semih/admin/overview",
+  (e) => {
+    const lib = require(`${__hooks}/semih_lib.js`);
+    lib.requireAppAdmin(e);
+
+    const users = $app.findRecordsByFilter("users", "id != ''", "created", 0, 0);
+    return e.json(200, {
+      inviteCode: lib.getInviteCode(),
+      users: users.map((u) => ({
+        id: u.id,
+        email: u.email(),
+        name: u.getString("name"),
+        verified: u.verified(),
+        created: u.getString("created"),
+        admin: lib.isAppAdmin(u),
+      })),
+    });
+  },
+  $apis.requireAuth("users"),
+);
+
+// Neuen Einladungscode erzeugen (der alte gilt dann nicht mehr; bestehende Konten bleiben)
+routerAdd(
+  "POST",
+  "/api/semih/admin/invite-code",
+  (e) => {
+    const lib = require(`${__hooks}/semih_lib.js`);
+    lib.requireAppAdmin(e);
+    const code = lib.setInviteCode(lib.generateCode());
+    $app.logger().info("Einladungscode erneuert", "admin", e.auth.id);
+    return e.json(200, { inviteCode: code });
+  },
+  $apis.requireAuth("users"),
+);
+
+// Fremdes Konto löschen (z. B. wenn der Code in falsche Hände geraten ist). Eigene und Admin-Konten nicht.
+routerAdd(
+  "DELETE",
+  "/api/semih/admin/users/{id}",
+  (e) => {
+    const lib = require(`${__hooks}/semih_lib.js`);
+    lib.requireAppAdmin(e);
+
+    const id = e.request.pathValue("id");
+    let user;
+    try {
+      user = $app.findRecordById("users", id);
+    } catch (_) {
+      throw new NotFoundError("Dieses Konto gibt es nicht (mehr).");
+    }
+    if (user.id === e.auth.id) {
+      throw new BadRequestError("Dein eigenes Konto löschst du unter „Konto“.");
+    }
+    if (lib.isAppAdmin(user)) {
+      throw new BadRequestError("Admin-Konten kann man hier nicht löschen.");
+    }
+    $app.delete(user); // Notizen und App-Daten werden automatisch mitgelöscht
+    $app.logger().info("Konto von Admin gelöscht", "admin", e.auth.id, "user", id);
+    return e.noContent(204);
+  },
+  $apis.requireAuth("users"),
+);

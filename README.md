@@ -16,25 +16,37 @@ Mit **Konten und Online-Speicher**: Der Server ([PocketBase](https://pocketbase.
 eigenen Raspberry Pi und ist über einen Cloudflare Tunnel erreichbar. Ohne Server bzw. ohne Konto
 funktioniert die App weiterhin rein lokal.
 
+Was die Basis schon kann (die Notizen sind nur ein Beispiel für spätere Funktionen):
+
+| Bereich | Funktionen |
+|---|---|
+| Konto | Registrieren mit Einladungscode/-link, Anmelden, E-Mail bestätigen, Passwort vergessen/ändern, E-Mail-Adresse ändern, auf allen Geräten abmelden, Daten herunterladen, Konto löschen |
+| Profil | Anzeigename, Profilbild (wird auf dem Gerät verkleinert, nur für dich sichtbar) |
+| Admin | Einladungslink verschicken, Code erneuern, Konten ansehen/löschen – für Konten mit der E-Mail eines Server-Admins |
+| Offline | Online-Daten auch ohne Internet ansehen und ändern, wird automatisch synchronisiert (`src/sync.js`); die Website startet offline |
+| Updates | Android und Windows aktualisieren sich selbst |
+
 ## Projektstruktur
 
 ```
 src/                 Die App (hier entwickelst du)
   main.js            Start, Kopf-/Fußzeile, Seiten
-  views/             Seiten: Start (Notizen), Anmelden/Registrieren, Konto, Rechtsseiten
+  views/             Seiten: Start (Notizen), Anmelden/Registrieren, Konto, Admin, Rechtsseiten
   legal/             Datenschutz, Nutzungsbedingungen, Impressum + Betreiberangaben, privater Modus
   api.js             Verbindung zum Server (+ saveData/loadData für neue Funktionen)
+  sync.js            Offline-fähiger Online-Speicher (syncedCollection) – Basis für neue Funktionen
+  session.js         Konto-Funktionen (Profil, Passwort, E-Mail, Abmelden, Admin)
   style.css          Design
 .env                 Server-Adresse (VITE_API_URL)
 server/              Server für Konten + Online-Speicher (Raspberry Pi)
   AUFTRAG.md         Deine Anleitung + fertiger Auftrag für Claude auf dem Pi
   CLAUDE.md          Einrichtungs-Anleitung für Claude auf dem Pi
   pb_migrations/     Datenbank-Schema
-  pb_hooks/          Server-Logik (Zustimmung, Datenexport, Admin-Schutz, Status)
+  pb_hooks/          Server-Logik (Zustimmung, Datenexport, Admin-Schutz, Status, Admin-Bereich)
   scripts/           install.sh (Installation/Update), backup-kopie.sh, backup-test.sh
 RECHTLICHES.md       Checkliste: was du rechtlich noch tun musst
 index.html           Einstiegsseite
-public/              Statische Dateien (Logo usw.)
+public/              Statische Dateien (Logo, sw.js = Offline-Start der Website)
 electron/            Windows-/Desktop-Hülle (Electron)
 android/             Android-Projekt (Capacitor)
 assets/              Quellbilder für Android-Icon und Splash-Screen
@@ -52,8 +64,9 @@ Kurz: Auf dem Pi (64-Bit, mind. 4 GB RAM, Cloudflare Tunnel läuft) Claude Code 
 PocketBase als Systemdienst, legt das Admin-Konto an, verbindet den Cloudflare Tunnel und führt dich durch
 E-Mail-Versand und Backups – nach der Anleitung in [`server/CLAUDE.md`](server/CLAUDE.md).
 
-Danach einmal **„Auftrag 2 – Wartung & Absicherung“** aus `AUFTRAG.md` ausführen: tägliche Backup-Kopie auf
-USB-Stick, automatische Sicherheitsupdates und ein Test, ob sich Backups zurückspielen lassen.
+Danach einmal **„Auftrag 2“** aus `AUFTRAG.md` ausführen: Server-Update (für Profil, E-Mail ändern und den
+Admin-Bereich), automatische Sicherheitsupdates, ein Test, ob sich Backups zurückspielen lassen, und – falls
+ein USB-Stick da ist – eine tägliche Backup-Kopie darauf.
 
 Server später aktualisieren:
 

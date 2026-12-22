@@ -27,8 +27,8 @@ Die App enthält bereits:
 SemihStudio läuft im **privaten Modus** (`PRIVATE_MODE = true` in `src/legal/operator.js` **und**
 `server/pb_hooks/semih_config.js`):
 
-- Ein Konto kann nur erstellen, wer den **Einladungscode** hat (steht auf dem Pi in
-  `/etc/semihstudio/semihstudio.env`, siehe `server/CLAUDE.md`).
+- Ein Konto kann nur erstellen, wer den **Einladungscode** bzw. -link hat (in der App unter
+  **Konto → Admin-Bereich**, siehe `server/CLAUDE.md` Schritt 3b/3c).
 - Kostenlos, keine Werbung, keine Einnahmen.
 - Kein Impressum, keine Anschrift. Datenschutzerklärung und Nutzungsbedingungen nennen nur eine
   **E-Mail-Adresse** – und, wenn du willst, deinen Namen (siehe unten).
@@ -51,7 +51,8 @@ nicht persönlich, gehört dein voller Name hinein.** Im öffentlichen Modus ist
 **Damit das so bleibt:**
 
 - Den Code nur **persönlich** an Familie und Freunde geben – nicht in sozialen Netzwerken, Foren oder
-  öffentlich posten. Ist er doch rausgegangen: neuen Code setzen (siehe `server/CLAUDE.md`).
+  öffentlich posten. Ist er doch rausgegangen: in der App unter Konto → Admin-Bereich **„Neuen Code erzeugen“**
+  und unbekannte Konten in der Kontenliste löschen.
 - **Kein Geld:** keine Werbung, keine Abos, keine Verkäufe, keine Spenden für den Dienst.
 - **Nicht in App-Stores** (Google Play usw.) veröffentlichen – das ist ein öffentliches Angebot.
 - Restrisiko, ehrlich gesagt: Website und App-Downloads auf GitHub sind öffentlich sichtbar (ohne Konto
@@ -152,10 +153,17 @@ Rechtsgrundlage, Speicherdauer, Dienstleister).
 ### 10. Wenn du die Rechtstexte änderst
 
 1. Text in [`src/legal/pages.js`](src/legal/pages.js) anpassen
-2. Datum erhöhen in **beiden** Dateien:
-   - `src/legal/operator.js` → `LEGAL_VERSION` und `LEGAL_DATE`
+2. **Immer:** `LEGAL_DATE` („Stand“) in `src/legal/operator.js` anpassen.
+3. **Nur wenn sich die Nutzungsbedingungen ändern** oder vorhandene Daten für einen neuen Zweck genutzt werden,
+   zusätzlich das Datum in **beiden** Dateien erhöhen:
+   - `src/legal/operator.js` → `LEGAL_VERSION`
    - `server/pb_hooks/semih_config.js` → `TERMS_VERSION`
-3. Angemeldete Nutzer werden dann automatisch gebeten, neu zuzustimmen.
+
+   Angemeldete Nutzer werden dann automatisch gebeten, neu zuzustimmen. **Den Server auf dem Pi gleich danach
+   aktualisieren** – bis dahin schlägt die Registrierung mit der neuen App fehl.
+
+Kommen nur neue, freiwillige Funktionen dazu, die in der Datenschutzerklärung beschrieben werden (wie Profilbild
+oder Offline-Modus), reicht Schritt 2: Über eine Datenschutzerklärung wird informiert, ihr wird nicht zugestimmt.
 
 ### 11. Bevor Geld ins Spiel kommt
 

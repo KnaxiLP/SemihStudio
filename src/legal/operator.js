@@ -5,8 +5,8 @@
 //  Alles in [eckigen Klammern] muss ersetzt werden.
 // ============================================================================
 
-// Privater Modus (true): SemihStudio ist ein privates, kostenloses Hobbyprojekt. Konten gibt es nur
-// mit Einladungscode für Familie und Freunde. Dann ist KEIN Impressum nötig und keine Anschrift.
+// Privater Modus (true): SemihStudio ist ein privates, kostenloses Projekt – betrieben für einen Freund und
+// sein Team. Konten gibt es nur mit Einladungscode. Dann ist KEIN Impressum nötig und keine Anschrift.
 //
 // Öffentlicher Modus (false): Jeder kann sich registrieren. Dann ist ein Impressum mit Anschrift
 // PFLICHT. Spätestens auf false stellen (und Anschrift eintragen), sobald Geld, Werbung,

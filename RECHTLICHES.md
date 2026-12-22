@@ -29,31 +29,37 @@ SemihStudio läuft im **privaten Modus** (`PRIVATE_MODE = true` in `src/legal/op
 
 - Ein Konto kann nur erstellen, wer den **Einladungscode** bzw. -link hat (in der App unter
   **Konto → Admin-Bereich**, siehe `server/CLAUDE.md` Schritt 3b/3c).
-- Kostenlos, keine Werbung, keine Einnahmen.
+- Kostenlos, keine Werbung, keine Einnahmen – **für dich**. Du betreibst die App privat für einen Freund und
+  sein Team (wer wofür zuständig ist: siehe „Aufträge und Kundendaten“ unten).
 - Kein Impressum, keine Anschrift. Datenschutzerklärung und Nutzungsbedingungen nennen nur eine
   **E-Mail-Adresse** – und, wenn du willst, deinen Namen (siehe unten).
 
 **Hintergrund:** Ein Impressum mit Anschrift verlangen § 5 DDG (für geschäftsmäßige Angebote) und
 § 18 Medienstaatsvertrag (für alles, was nicht nur persönlichen oder familiären Zwecken dient). Ein
-kostenloses Hobbyprojekt nur für Familie und Freunde fällt unter keins von beiden. Der Einladungscode
-sorgt dafür, dass das auch so bleibt.
+kostenloses, privat betriebenes Werkzeug für einen geschlossenen, eingeladenen Kreis bietet nichts
+öffentlich an – vieles spricht dafür, dass beides nicht greift. Ganz sicher ist das nicht, weil das Team
+damit seine Aufträge erledigt. Der Einladungscode sorgt dafür, dass der Kreis geschlossen bleibt.
 
 **Name – freiwillig im privaten Modus:** Du kannst `name` in `operator.js` leer lassen (dann steht dort
 „der private Betreiber von SemihStudio“) oder nur deinen Vornamen eintragen. Warum das vertretbar ist:
 Die DSGVO gilt nicht für Datenverarbeitung „zur Ausübung ausschließlich persönlicher oder familiärer
-Tätigkeiten“ (Art. 2 Abs. 2 lit. c DSGVO, die „Haushaltsausnahme“) – ein Dienst nur für persönlich
-eingeladene Familie und Freunde, die dich ohnehin kennen, fällt darunter. Die Datenschutzerklärung ist dann
-freiwillig und trotzdem sinnvoll. Ehrlich gesagt: Wie weit die Haushaltsausnahme reicht, ist nicht
-abschließend geklärt. Je größer und unpersönlicher der Kreis wird, desto eher gilt die DSGVO voll – und die
-verlangt den Namen des Verantwortlichen (Art. 13 Abs. 1 lit. a). Faustregel: **Kennt jemand mit Konto dich
-nicht persönlich, gehört dein voller Name hinein.** Im öffentlichen Modus ist er ohnehin Pflicht.
+Tätigkeiten“ (Art. 2 Abs. 2 lit. c DSGVO, die „Haushaltsausnahme“) – das passt für einen Dienst nur für
+Familie und Freunde, die dich ohnehin kennen. Je größer und unpersönlicher der Kreis wird, desto eher gilt die
+DSGVO voll – und die verlangt den Namen des Verantwortlichen (Art. 13 Abs. 1 lit. a). Faustregel: **Kennt
+jemand mit Konto dich nicht persönlich, gehört dein voller Name hinein.** Im öffentlichen Modus ist er ohnehin
+Pflicht.
+
+**Für SemihStudio heißt das:** Das Team deines Kumpels kennt dich nicht unbedingt persönlich, und in den
+Aufträgen stehen Kundendaten. Die Haushaltsausnahme trägt deshalb eher nicht mehr – **trag deinen vollen
+Namen ein** (siehe „Aufträge und Kundendaten“).
 
 **Damit das so bleibt:**
 
-- Den Code nur **persönlich** an Familie und Freunde geben – nicht in sozialen Netzwerken, Foren oder
+- Den Code nur **persönlich** an die Leute im Team geben – nicht in sozialen Netzwerken, Foren oder
   öffentlich posten. Ist er doch rausgegangen: in der App unter Konto → Admin-Bereich **„Neuen Code erzeugen“**
   und unbekannte Konten in der Kontenliste löschen.
-- **Kein Geld:** keine Werbung, keine Abos, keine Verkäufe, keine Spenden für den Dienst.
+- **Kein Geld für die App:** keine Werbung, keine Abos, keine Verkäufe, keine Spenden – und auch dein Kumpel
+  zahlt dir nichts dafür. Dass er mit seinen Projekten Geld verdient, ist davon getrennt (siehe unten).
 - **Nicht in App-Stores** (Google Play usw.) veröffentlichen – das ist ein öffentliches Angebot.
 - Restrisiko, ehrlich gesagt: Website und App-Downloads auf GitHub sind öffentlich sichtbar (ohne Konto
   nur eine Anmeldeseite). Für ein kostenloses Projekt ist das Risiko gering, aber nicht null.
@@ -72,32 +78,40 @@ nicht persönlich, gehört dein voller Name hinein.** Im öffentlichen Modus ist
 
 ---
 
-## 📋 Aufträge und Kundendaten – bitte lesen
+## 📋 Aufträge und Kundendaten – wer ist wofür zuständig?
 
-Seit Version 0.5.0 verwaltet das Team in SemihStudio **Aufträge mit Kundendaten und Preisen**. Das ändert die
-Lage gegenüber einer reinen Familien-App:
+SemihStudio ist das Werkzeug, mit dem **dein Kumpel und sein Team** ihre Aufträge verwalten – mit Kundendaten
+und Preisen. **Du betreibst nur die Technik** (App, Server, Konten, Backups) und bekommst dafür nichts. So sind
+die Rollen auch in der Datenschutzerklärung beschrieben:
 
-- **Alle im Team sehen alles** – Kunden, Kontaktdaten, Preise, wer zuständig ist. Lade nur Leute ein, denen
-  du diese Daten anvertrauen darfst. Wer nicht mehr dabei ist: im Admin-Panel unter „Team“ löschen.
-- **Für Kundendaten gilt die DSGVO.** Name, Telefonnummer und E-Mail von Kunden für Aufträge zu speichern ist
-  keine „ausschließlich persönliche oder familiäre Tätigkeit“ – die Haushaltsausnahme (siehe oben) greift dafür
-  eher nicht. Das heißt:
-  - Trag in `src/legal/operator.js` deinen **vollen Namen** ein (Art. 13 DSGVO verlangt den Namen des
-    Verantwortlichen).
-  - Deine **Kunden** musst du selbst informieren, dass und wofür du ihre Daten speicherst (Art. 13 DSGVO), z. B.
-    mit einem kurzen Datenschutzhinweis im Angebot, in der Auftragsbestätigung oder auf deiner Website. Die
-    Datenschutzerklärung der App richtet sich nur an die Leute mit Konto.
-  - Nur eintragen, was für den Auftrag nötig ist, und erledigte Aufträge irgendwann löschen. Rechnungen und
-    andere steuerlich wichtige Unterlagen musst du getrennt aufbewahren (6–10 Jahre) – dafür ist die App nicht
-    gedacht.
-- **Verdient ihr mit den Aufträgen Geld?** Dann ist das ein Gewerbe bzw. eine freiberufliche Tätigkeit
-  (Gewerbeanmeldung, Finanzamt). Die App selbst bleibt ein internes Werkzeug fürs Team und bietet nichts
-  öffentlich an – vieles spricht dafür, dass sie dann kein eigenes Impressum braucht, sicher ist das aber nicht.
-  Die Rechtstexte beschreiben SemihStudio als **privates Projekt für Familie und Freunde**. Stimmt das nicht
-  mehr, müssen sie angepasst werden (Betreiber = dein Gewerbe, ggf. öffentlicher Modus) – dann am besten
-  einmal prüfen lassen.
-- Angehängte Dateien werden **nicht hochgeladen** – sie bleiben auf dem Gerät. Auf den Server kommt nur
-  „Datei X liegt auf dem Handy von Y“.
+| | Du (Betreiber der App) | Dein Kumpel (Leitung des Teams) |
+|---|---|---|
+| Zuständig für | App, Server auf dem Pi, Konten, Backups, Datenschutzerklärung und Nutzungsbedingungen der App | seine Aufträge, seine Kunden, welche Kundendaten eingetragen werden |
+| Geld | bekommst nichts für die App → kein Gewerbe, kein Impressum | verdient er mit seinen Projekten regelmäßig Geld, braucht er ein Gewerbe bzw. muss sich beim Finanzamt melden – **seine** Sache |
+| Kunden informieren (Art. 13 DSGVO) | – | er, z. B. mit einem kurzen Datenschutzhinweis im Angebot oder in der Auftragsbestätigung |
+| Rechnungen und Belege aufbewahren | – | er, getrennt von der App (mehrere Jahre, das Steuerrecht schreibt es vor) – die App ist keine Buchhaltung |
+
+**Was du tun solltest:**
+
+- **Vollen Namen eintragen** (`name` in `src/legal/operator.js`). Für Kundendaten gilt die DSGVO, die
+  Haushaltsausnahme (siehe oben) trägt dafür eher nicht – und dann gehört der Name des Verantwortlichen in die
+  Datenschutzerklärung.
+- **Kurz mit deinem Kumpel absprechen**, dass er für seine Kundendaten zuständig ist und seine Kunden informiert
+  (so steht es in der Datenschutzerklärung). Verdient er mit den Projekten **regelmäßig Geld**, speicherst du
+  Daten seines Betriebs auf deinem Pi – das ist eine *Auftragsverarbeitung*. Dann schließt ihr am besten einen
+  kurzen **AV-Vertrag** (Art. 28 DSGVO). Kostenlose Muster gibt es z. B. vom Branchenverband Bitkom oder der
+  GDD (Suchbegriff „Mustervertrag Auftragsverarbeitung“). Das schützt vor allem **dich**: Fragt ein Kunde nach
+  seinen Daten oder geht etwas schief, ist klar, wer wofür geradesteht.
+- Nur Leute einladen, denen dein Kumpel seine Kundendaten anvertraut – **alle im Team sehen alles**
+  (Kunden, Kontaktdaten, Preise). Wer nicht mehr dabei ist: im Admin-Panel unter „Team“ löschen.
+- Nur eintragen, was für den Auftrag nötig ist, und erledigte Aufträge irgendwann löschen.
+
+**Wann sich die Lage ändert:** Bekommst **du** Geld für die App (auch monatlich „für den Server“), oder soll
+sie für andere als dieses eine Team offen sein, ist sie ein geschäftsmäßiges Angebot → öffentlicher Modus mit
+Impressum (siehe oben) und die Texte am besten prüfen lassen.
+
+Angehängte Dateien werden **nicht hochgeladen** – sie bleiben auf dem Gerät. Auf den Server kommt nur
+„Datei X liegt auf dem Handy von Y“.
 
 ---
 
@@ -110,7 +124,8 @@ In [`src/legal/operator.js`](src/legal/operator.js) alles in `[eckigen Klammern]
 - **E-Mail-Adresse**, unter der du schnell erreichbar bist (gern eine eigene nur für SemihStudio)
 - **E-Mail-Versanddienst** (siehe Punkt 4)
 - **Datenschutz-Aufsichtsbehörde** deines Bundeslandes
-- Name: im privaten Modus **freiwillig** (leer oder nur Vorname), im öffentlichen Modus Pflicht (siehe oben)
+- Name: im privaten Modus eigentlich freiwillig – wegen der Kundendaten in den Aufträgen aber **dein voller
+  Name empfohlen** (siehe „Aufträge und Kundendaten“), im öffentlichen Modus Pflicht
 - Anschrift: **nur im öffentlichen Modus** (siehe oben)
 
 Solange Platzhalter drin sind, zeigen die Rechtsseiten einen gelben Warnhinweis, und der Build auf GitHub

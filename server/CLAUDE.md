@@ -122,7 +122,7 @@ Start-Code so:
 sudo cat /etc/semihstudio/semihstudio.env
 ```
 
-Erklär ihm: Den Code/Link nur persönlich an Familie und Freunde geben, nicht öffentlich posten.
+Erklär ihm: Den Code/Link nur persönlich an die Leute im Team geben, nicht öffentlich posten.
 
 **Neuen Code setzen** (z. B. wenn er öffentlich geworden ist – bestehende Konten funktionieren weiter):
 in der App → Admin-Bereich → „Neuen Code erzeugen“. Notfalls im Admin-Bereich des Servers (Schritt 5) unter

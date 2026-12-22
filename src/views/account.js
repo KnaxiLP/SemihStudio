@@ -1,5 +1,5 @@
 // Konto-Seite: Profil (Name, Bild), E-Mail-Adresse, Passwort, Geräte, Datenexport, Admin, Konto löschen.
-import { pb, currentUser, refreshAuth, exportMyData } from '../api.js';
+import { pb, currentUser, refreshAuth, exportMyData, isTeamMember, isTeamLead, canManageTeam } from '../api.js';
 import { localFilesUsage, deleteLocalFilesOf } from '../localfiles.js';
 import { formatSize } from '../orders.js';
 import { isNativeApp } from '../platform.js';
@@ -66,6 +66,18 @@ export async function renderAccount(outlet) {
         <dd>${esc(user.email)} ${user.verified ? '<span class="tag ok">bestätigt</span>' : '<span class="tag warn">nicht bestätigt</span>'}</dd>
         <dt>Konto erstellt</dt>
         <dd>${esc(formatDateTime(user.created))}</dd>
+        <dt>Im Team</dt>
+        <dd>${
+          user.is_admin
+            ? 'Admin (Technik)'
+            : isTeamLead(user)
+              ? 'Teamleitung'
+              : isTeamMember(user)
+                ? 'Mitglied'
+                : user.verified
+                  ? '<span class="tag warn">wartet auf Freischaltung</span>'
+                  : '<span class="tag warn">E-Mail noch nicht bestätigt</span>'
+        }</dd>
         <dt>Nutzungsbedingungen</dt>
         <dd>zugestimmt am ${esc(formatDateTime(user.terms_accepted_at))} (Version ${esc(user.terms_version || '–')})</dd>
       </dl>
@@ -125,11 +137,15 @@ export async function renderAccount(outlet) {
     </section>
 
     ${
-      user.is_admin
+      canManageTeam(user)
         ? `<section class="card">
-            <h2>Admin</h2>
-            <p>Übersicht über alle Aufträge, Team verwalten und Leute einladen.</p>
-            <a class="btn primary" href="#/admin">Admin-Panel öffnen</a>
+            <h2>${user.is_admin ? 'Admin' : 'Teamleitung'}</h2>
+            <p>${
+              user.is_admin
+                ? 'Übersicht über alle Aufträge, Team verwalten (freischalten, Teamleitung bestimmen), einladen und Technik.'
+                : 'Übersicht über alle Aufträge, neue Leute freischalten, Team verwalten und einladen.'
+            }</p>
+            <a class="btn primary" href="#/admin">Verwaltung öffnen</a>
           </section>`
         : ''
     }

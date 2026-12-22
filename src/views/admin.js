@@ -1,10 +1,12 @@
-// Admin-Panel: Übersicht über alle Aufträge, Team verwalten, Leute einladen.
-// Sichtbar nur für Admins (bestätigtes Konto mit derselben E-Mail wie ein Admin-Konto des Servers).
-// Der Server prüft das bei jeder Anfrage selbst – diese Seite ist nur die Oberfläche dafür.
-import { currentUser, refreshAuth } from '../api.js';
-import { WEB_URL } from '../config.js';
+// Verwaltung für Admin und Teamleitung: Übersicht über alle Aufträge, Team (freischalten, Rollen), Einladen,
+// und nur für den Admin: Technik (Server-Status, Gerät, Hilfe bei Problemen).
+// - Admin = bestätigtes Konto mit derselben E-Mail wie ein Admin-Konto des Servers (macht die Technik, darf alles)
+// - Teamleitung = Konto mit role "lead" (schaltet frei, nimmt Leute aus dem Team, lädt ein)
+// Der Server prüft bei jeder Anfrage selbst, wer was darf – diese Seite ist nur die Oberfläche dafür.
+import { pb, currentUser, refreshAuth, canManageTeam } from '../api.js';
+import { API_URL, WEB_URL } from '../config.js';
 import { navigate } from '../router.js';
-import { admin, displayName, serverApiVersion } from '../session.js';
+import { admin, displayName, serverApiVersion, pendingApprovals } from '../session.js';
 import {
   orders,
   orderTasks,
@@ -15,45 +17,80 @@ import {
   daysUntil,
   formatDay,
   formatPrice,
+  formatSize,
   refreshTeam,
   memberName,
   teamMembers,
+  deviceId,
 } from '../orders.js';
-import { openBlob } from '../localfiles.js';
+import { openBlob, localFilesUsage } from '../localfiles.js';
+import { platform } from '../platform.js';
+import { syncStatus, pendingChanges, flush, clearSyncData } from '../sync.js';
 import { esc, formatDateTime, toast, errorMessage, withBusy } from '../util.js';
 import { avatarHtml } from './avatar.js';
+
+/** Diese App-Version erwartet diesen Server-Stand (apiVersion in /api/semih/status). */
+const EXPECTED_API = 4;
 
 const TABS = [
   { id: 'uebersicht', label: 'Übersicht' },
   { id: 'team', label: 'Team' },
   { id: 'einladen', label: 'Einladen' },
+  { id: 'technik', label: 'Technik', adminOnly: true },
 ];
 
 const inviteLink = (code) => `${WEB_URL}/#/registrieren?code=${encodeURIComponent(code)}`;
 
+/** Zähler „wartet auf Freischaltung“ im Reiter und im Hauptmenü setzen. */
+function showPending(outlet, count) {
+  const badge = outlet.querySelector('.tabs .nav-badge');
+  if (badge) {
+    badge.textContent = count;
+    badge.hidden = !count;
+  }
+  window.dispatchEvent(new CustomEvent('semih:pending', { detail: count }));
+}
+
 export async function renderAdmin(outlet, params = {}) {
-  document.title = 'Admin – SemihStudio';
   if (!currentUser()) return navigate('/login');
   let me = currentUser();
-  if (!me.is_admin) {
+  if (!canManageTeam(me)) {
     me = (await refreshAuth()) || me;
-    if (!me?.is_admin) return navigate('/konto');
+    if (!canManageTeam(me)) return navigate('/konto');
   }
+  const isAdmin = !!me.is_admin;
+  const title = isAdmin ? 'Admin' : 'Teamleitung';
+  document.title = `${title} – SemihStudio`;
 
-  const tab = TABS.some((t) => t.id === params.tab) ? params.tab : 'uebersicht';
+  const tabs = TABS.filter((t) => !t.adminOnly || isAdmin);
+  const tab = tabs.some((t) => t.id === params.tab) ? params.tab : 'uebersicht';
   outlet.innerHTML = `
-    <section class="page-head"><h2>Admin</h2></section>
-    <nav class="tabs" aria-label="Admin-Bereiche">
-      ${TABS.map(
-        (t) =>
-          `<a href="#/admin${t.id === 'uebersicht' ? '' : `?tab=${t.id}`}"${t.id === tab ? ' aria-current="page"' : ''}>${t.label}</a>`,
-      ).join('')}
+    <section class="page-head"><h2>${title}</h2></section>
+    <p class="muted small role-hint">${
+      isAdmin
+        ? 'Du machst die Technik und darfst alles – auch Konten löschen und die Teamleitung bestimmen.'
+        : 'Du schaltest neue Leute frei, verwaltest das Team, lädst ein und hast die Übersicht über alle Aufträge.'
+    }</p>
+    <nav class="tabs" aria-label="Verwaltung">
+      ${tabs
+        .map(
+          (t) =>
+            `<a href="#/admin${t.id === 'uebersicht' ? '' : `?tab=${t.id}`}"${t.id === tab ? ' aria-current="page"' : ''}>${t.label}${
+              t.id === 'team' ? ' <span class="nav-badge" hidden></span>' : ''
+            }</a>`,
+        )
+        .join('')}
     </nav>
     <div class="tab-body"></div>
   `;
   const body = outlet.querySelector('.tab-body');
-  if (tab === 'team') return renderTeam(body, me);
+  const setPending = (count) => showPending(outlet, count);
+  if (tab !== 'team') {
+    admin.overview().then(({ users }) => setPending(pendingApprovals(users).length), () => {});
+  }
+  if (tab === 'team') return renderTeam(body, me, setPending);
   if (tab === 'einladen') return renderInvite(body);
+  if (tab === 'technik') return renderTech(body);
   return renderOverview(body);
 }
 
@@ -241,70 +278,208 @@ function ordersCsv() {
 
 // ============================================================================ Team
 
-async function renderTeam(body, me) {
+async function renderTeam(body, me, setPending) {
+  const isAdmin = !!me.is_admin;
   body.innerHTML = `
+    <section class="card pending-card">
+      <h3>Warten auf Freischaltung <span class="muted count"></span></h3>
+      <p class="muted small">Erst nach der Freischaltung sehen neue Leute die Aufträge. Kennst du jemanden nicht?
+         Dann <strong>ablehnen</strong> und unter „Einladen“ einen neuen Code erzeugen.</p>
+      <ul class="user-list pending-list"></ul>
+    </section>
+    <section class="card unverified-card" hidden>
+      <h3>E-Mail noch nicht bestätigt <span class="muted count"></span></h3>
+      <p class="muted small">Diese Konten haben den Link in der Bestätigungs-Mail noch nicht angeklickt.
+         ${isAdmin ? 'Keine Mail bekommen? „Bestätigungs-Mail neu senden“ (und im Spam-Ordner nachsehen lassen).' : ''}</p>
+      <ul class="user-list unverified-list"></ul>
+    </section>
     <section class="card">
-      <h3>Konten <span class="muted user-count"></span></h3>
-      <p class="muted small">Alle bestätigten Konten gehören zum Team und sehen alle Aufträge. Kennst du jemanden
-         nicht? Dann ist der Einladungscode wohl in falsche Hände geraten: Konto löschen und unter „Einladen“
-         einen neuen Code erzeugen.</p>
-      <ul class="user-list"><li class="muted">Lade…</li></ul>
+      <h3>Im Team <span class="muted count"></span></h3>
+      <p class="muted small">${
+        isAdmin
+          ? 'Die <strong>Teamleitung</strong> schaltet neue Konten frei, nimmt Leute aus dem Team, lädt ein und darf alle Aufträge löschen. Rollen vergeben und Konten löschen kannst nur du.'
+          : 'Wer aus dem Team genommen wird, behält sein Konto, sieht aber keine Aufträge mehr – bis du die Person wieder freischaltest. Konten löschen kann nur der Admin.'
+      }</p>
+      <ul class="user-list team-list"><li class="muted">Lade…</li></ul>
     </section>
   `;
-  const list = body.querySelector('.user-list');
-  const count = body.querySelector('.user-count');
+  const sections = {
+    pending: body.querySelector('.pending-card'),
+    unverified: body.querySelector('.unverified-card'),
+    team: body.querySelector('.team-list').closest('.card'),
+  };
+
+  // Ältere Server (vor apiVersion 4) kennen keine Freischaltung und keine Teamleitung
+  const roles = await serverApiVersion().then((v) => v >= 4, () => true);
 
   const openCount = (id) => orders.list().filter((o) => isOpen(o) && o.assignee === id).length;
+  const who = (u) => (u.name || '').trim() || u.email;
 
-  function showUsers(users) {
-    count.textContent = `(${users.length})`;
-    list.replaceChildren(
-      ...users.map((u) => {
-        const li = document.createElement('li');
-        const deletable = !u.admin && u.id !== me.id;
-        const open = openCount(u.id);
-        li.innerHTML = `
-          ${avatarHtml(u, 'small')}
-          <div class="user-info">
-            <strong>${esc(displayName(u))}</strong>
-            <span class="muted small">${esc(u.email)}</span>
-            <span class="muted small">seit ${esc(formatDateTime(u.created))}${open ? ` · ${open} offene Aufträge` : ''}
-              ${u.admin ? '<span class="tag ok">Admin</span>' : ''}
-              ${u.verified ? '' : '<span class="tag warn">nicht bestätigt</span>'}
-              ${u.id === me.id ? '<span class="tag">du</span>' : ''}</span>
-          </div>
-          ${deletable ? '<button type="button" class="btn small danger" data-action="delete">Löschen</button>' : ''}`;
-        li.querySelector('[data-action="delete"]')?.addEventListener('click', (event) =>
-          deleteUser(u, event.currentTarget),
-        );
-        return li;
-      }),
-    );
-  }
-
-  async function load() {
-    try {
-      showUsers((await admin.overview()).users);
-    } catch (err) {
-      list.innerHTML = `<li class="muted">${esc(errorMessage(err, 'Die Konten konnten nicht geladen werden.'))}</li>`;
-      if (err.status === 403) navigate('/konto');
-    }
-  }
-
-  async function deleteUser(u, button) {
-    const question =
-      `Konto ${u.email} endgültig löschen?\n\n` +
-      'Die Aufträge, die diese Person angelegt hat, bleiben für das Team erhalten. Ihre Datei-Einträge verschwinden.';
-    if (!window.confirm(question)) return;
-    await withBusy(button, 'Lösche…', async () => {
-      try {
+  // Was man mit einem Konto machen kann (der Server prüft dasselbe noch einmal)
+  const ACTIONS = {
+    approve: {
+      label: 'Freischalten',
+      cls: 'primary',
+      run: async (u) => {
+        await admin.approve(u.id);
+        toast(`${who(u)} ist jetzt im Team und bekommt eine E-Mail.`, 'success');
+      },
+    },
+    reject: {
+      label: 'Ablehnen',
+      cls: 'danger',
+      confirm: (u) => `Anmeldung von ${u.email} ablehnen?\n\nDas Konto wird gelöscht.`,
+      run: async (u) => {
+        await admin.deleteUser(u.id);
+        toast(`Anmeldung von ${u.email} abgelehnt.`, 'success');
+      },
+    },
+    remove: {
+      label: 'Aus dem Team nehmen',
+      confirm: (u) =>
+        `${who(u)} aus dem Team nehmen?\n\nDie Person behält ihr Konto, sieht aber keine Aufträge mehr. ` +
+        'Du kannst sie später wieder freischalten.',
+      run: async (u) => {
+        await admin.removeFromTeam(u.id);
+        toast(`${who(u)} ist nicht mehr im Team.`, 'success');
+      },
+    },
+    makeLead: {
+      label: 'Zur Teamleitung machen',
+      confirm: (u) =>
+        `${who(u)} zur Teamleitung machen?\n\nDie Person kann dann neue Konten freischalten, Leute aus dem Team ` +
+        'nehmen, einladen, die Übersicht mit allen Beträgen sehen und alle Aufträge löschen.',
+      run: async (u) => {
+        await admin.setLead(u.id, true);
+        toast(`${who(u)} ist jetzt Teamleitung.`, 'success');
+      },
+    },
+    unLead: {
+      label: 'Teamleitung wegnehmen',
+      confirm: (u) => `${who(u)} die Teamleitung wegnehmen? Die Person bleibt im Team.`,
+      run: async (u) => {
+        await admin.setLead(u.id, false);
+        toast(`${who(u)} ist keine Teamleitung mehr.`, 'success');
+      },
+    },
+    resend: {
+      label: 'Bestätigungs-Mail neu senden',
+      run: async (u) => {
+        await admin.resendVerification(u.email);
+        toast(`Bestätigungs-Mail an ${u.email} geschickt.`, 'success');
+      },
+    },
+    password: {
+      label: 'Passwort-Link schicken',
+      confirm: (u) =>
+        `${u.email} einen Link schicken, mit dem die Person ein neues Passwort festlegen kann?\n\n` +
+        'Das alte Passwort gilt weiter, bis sie den Link benutzt.',
+      run: async (u) => {
+        await admin.sendPasswordReset(u.email);
+        toast(`Link zum Passwort-Ändern an ${u.email} geschickt.`, 'success');
+      },
+    },
+    delete: {
+      label: 'Löschen',
+      cls: 'danger',
+      confirm: (u) =>
+        `Konto ${u.email} endgültig löschen?\n\n` +
+        'Die Aufträge, die diese Person angelegt hat, bleiben für das Team erhalten. Ihre Datei-Einträge verschwinden.',
+      run: async (u) => {
         await admin.deleteUser(u.id);
         toast(`Konto ${u.email} gelöscht.`, 'success');
-        await load();
-      } catch (err) {
-        toast(errorMessage(err, 'Löschen fehlgeschlagen.'), 'error');
-      }
-    });
+      },
+    },
+  };
+
+  /** Welche Knöpfe gibt es für dieses Konto? */
+  function actionsFor(u, group) {
+    if (u.id === me.id || u.admin) return [];
+    if (!roles) return isAdmin ? ['password', 'delete'] : [];
+    if (group === 'pending') return ['approve', 'reject'];
+    if (group === 'unverified') return isAdmin ? ['resend', 'delete'] : ['reject'];
+    const list = [];
+    if (isAdmin) list.push(u.role === 'lead' ? 'unLead' : 'makeLead');
+    if (isAdmin || u.role !== 'lead') list.push('remove');
+    if (isAdmin) list.push('password', 'delete');
+    return list;
+  }
+
+  function row(u, group) {
+    const li = document.createElement('li');
+    const open = group === 'team' ? openCount(u.id) : 0;
+    const tags = [
+      u.admin && '<span class="tag ok">Admin</span>',
+      roles && u.role === 'lead' && '<span class="tag lead">Teamleitung</span>',
+      !roles && !u.verified && '<span class="tag warn">nicht bestätigt</span>',
+      u.id === me.id && '<span class="tag">du</span>',
+    ].filter(Boolean);
+    li.innerHTML = `
+      ${avatarHtml(u, 'small')}
+      <div class="user-info">
+        <strong>${esc(displayName(u))}</strong>
+        <span class="muted small">${esc(u.email)}</span>
+        <span class="muted small">seit ${esc(formatDateTime(u.created))}${open ? ` · ${open} offene Aufträge` : ''}
+          ${tags.join(' ')}</span>
+      </div>
+      <div class="user-actions"></div>`;
+    const box = li.querySelector('.user-actions');
+    for (const key of actionsFor(u, group)) {
+      const action = ACTIONS[key];
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `btn small ${action.cls || ''}`.trim();
+      button.dataset.action = key;
+      button.textContent = action.label;
+      button.addEventListener('click', async () => {
+        if (action.confirm && !window.confirm(action.confirm(u))) return;
+        await withBusy(button, '…', async () => {
+          try {
+            await action.run(u);
+            await load();
+          } catch (err) {
+            toast(errorMessage(err), 'error');
+          }
+        });
+      });
+      box.append(button);
+    }
+    return li;
+  }
+
+  function fill(section, users, group, emptyText) {
+    const ul = section.querySelector('.user-list');
+    section.querySelector('.count').textContent = users.length ? `(${users.length})` : '';
+    if (!users.length) {
+      ul.innerHTML = emptyText ? `<li class="muted empty">${esc(emptyText)}</li>` : '';
+      return;
+    }
+    ul.replaceChildren(...users.map((u) => row(u, group)));
+  }
+
+  const rank = (u) => (u.admin ? 0 : u.role === 'lead' ? 1 : 2);
+  async function load() {
+    let users;
+    try {
+      ({ users } = await admin.overview());
+    } catch (err) {
+      sections.team.querySelector('.user-list').innerHTML =
+        `<li class="muted">${esc(errorMessage(err, 'Die Konten konnten nicht geladen werden.'))}</li>`;
+      if (err.status === 403) navigate('/konto');
+      return;
+    }
+    const inTeam = (u) => u.verified && (!roles || u.approved || u.admin);
+    const pending = roles ? pendingApprovals(users) : [];
+    const unverified = users.filter((u) => !u.verified);
+    const team = users
+      .filter(inTeam)
+      .sort((a, b) => rank(a) - rank(b) || displayName(a).localeCompare(displayName(b), 'de'));
+    sections.pending.hidden = !roles;
+    sections.unverified.hidden = !roles || !unverified.length;
+    fill(sections.pending, pending, 'pending', 'Niemand wartet gerade. 👍');
+    fill(sections.unverified, unverified, 'unverified');
+    fill(sections.team, roles ? team : users, 'team');
+    setPending(pending.length);
   }
 
   await load();
@@ -316,8 +491,9 @@ async function renderInvite(body) {
   body.innerHTML = `
     <section class="card">
       <h3>Jemanden einladen</h3>
-      <p>Wer diesen Link hat, kann ein Konto erstellen und gehört dann zum Team (sieht alle Aufträge).
-         Schick ihn nur <strong>persönlich</strong> – nicht öffentlich posten.</p>
+      <p>Wer diesen Link hat, kann ein Konto erstellen. Danach schaltet ihr (Teamleitung oder Admin) das Konto
+         frei – erst dann sieht die Person die Aufträge. Schick den Link nur <strong>persönlich</strong> –
+         nicht öffentlich posten.</p>
       <label>Einladungslink
         <input class="invite-link" type="text" readonly value="Lade…" />
       </label>
@@ -396,4 +572,135 @@ async function renderInvite(body) {
     linkInput.value = errorMessage(err, 'Der Einladungscode konnte nicht geladen werden.');
     if (err.status === 403) navigate('/konto');
   }
+}
+
+// ============================================================================ Technik (nur Admin)
+
+const BACKUP_TEXT = {
+  true: '✅ aktuell (jünger als 30 Stunden)',
+  false: '❌ zu alt oder fehlt – siehe „Hilfe bei Problemen“',
+  null: '⏳ Server ist neu – das erste Backup kommt nachts',
+};
+const COPY_TEXT = {
+  true: '✅ aktuell',
+  false: '❌ veraltet – USB-Stick prüfen',
+  null: 'nicht eingerichtet (ohne USB-Stick liegen die Backups nur auf der SD-Karte)',
+};
+
+function renderTech(body) {
+  body.innerHTML = `
+    <section class="card">
+      <h3>Server</h3>
+      <dl class="facts server-facts"><dt>Status</dt><dd>Prüfe…</dd></dl>
+      <div class="actions"><button type="button" class="btn small" data-action="recheck">Nochmal prüfen</button></div>
+      <p class="muted small">Die Überwachung auf GitHub prüft das alle 30 Minuten und schickt dir bei Problemen eine
+         E-Mail („🚨 Server-Alarm“).</p>
+    </section>
+    <section class="card">
+      <h3>Konten</h3>
+      <dl class="facts account-facts"><dt>Konten</dt><dd>Lade…</dd></dl>
+    </section>
+    <section class="card">
+      <h3>Dieses Gerät</h3>
+      <dl class="facts device-facts"></dl>
+      <div class="actions">
+        <button type="button" class="btn small" data-action="sync">Jetzt synchronisieren</button>
+        <button type="button" class="btn small" data-action="reload-data">Daten neu laden</button>
+      </div>
+      <p class="muted small">„Daten neu laden“ wirft die zwischengespeicherten Aufträge auf diesem Gerät weg und holt
+         sie frisch vom Server – hilft, wenn etwas komisch aussieht. Geht nur, wenn keine Änderungen mehr warten.
+         Angehängte Dateien bleiben.</p>
+    </section>
+    <section class="card">
+      <h3>Hilfe bei Problemen</h3>
+      <ul class="help-list">
+        <li><strong>Keine Bestätigungs-Mail bekommen:</strong> Reiter „Team“ → bei der Person
+          „Bestätigungs-Mail neu senden“. Spam-Ordner prüfen lassen.</li>
+        <li><strong>Passwort vergessen:</strong> Reiter „Team“ → „Passwort-Link schicken“ – oder die Person tippt
+          auf der Anmeldeseite selbst auf „Passwort vergessen?“.</li>
+        <li><strong>Jemand sieht keine Aufträge:</strong> E-Mail bestätigt und freigeschaltet? Steht im Reiter
+          „Team“. Sonst zeigt die App der Person auf der Startseite, was fehlt (z. B. neuen Bedingungen zustimmen).</li>
+        <li><strong>Server antwortet nicht oder „Server-Alarm“:</strong> per SSH auf den Pi,
+          <code>cd ~/SemihStudio/server &amp;&amp; claude</code> starten und den Fehler schildern – die Fehlersuche
+          steht in <code>server/CLAUDE.md</code>.</li>
+        <li><strong>„Server-Update nötig“:</strong> auf dem Pi <code>cd ~/SemihStudio &amp;&amp; git pull &amp;&amp; cd server &amp;&amp; claude</code>
+          und sagen: „Bitte W1 aus CLAUDE.md ausführen.“</li>
+      </ul>
+    </section>
+  `;
+
+  const serverFacts = body.querySelector('.server-facts');
+  async function checkServer() {
+    serverFacts.innerHTML = '<dt>Status</dt><dd>Prüfe…</dd>';
+    const started = performance.now();
+    try {
+      const st = await pb.send('/api/semih/status', {});
+      const ms = Math.round(performance.now() - started);
+      const version = Number(st.apiVersion) || 1;
+      serverFacts.innerHTML = `
+        <dt>Status</dt><dd>✅ erreichbar <span class="muted small">(${ms} ms)</span></dd>
+        <dt>Adresse</dt><dd><code>${esc(API_URL)}</code></dd>
+        <dt>Server-Stand</dt><dd>${
+          version >= EXPECTED_API
+            ? `✅ aktuell (Version ${version})`
+            : `⚠️ Version ${version} – Update nötig (siehe unten: „Server-Update nötig“)`
+        }</dd>
+        <dt>Backup</dt><dd>${esc(BACKUP_TEXT[st.backupOk] ?? '–')}</dd>
+        <dt>Backup-Kopie</dt><dd>${esc(COPY_TEXT[st.backupCopyOk] ?? '–')}</dd>`;
+    } catch (err) {
+      serverFacts.innerHTML = `
+        <dt>Status</dt><dd>❌ nicht erreichbar – ${esc(errorMessage(err))}</dd>
+        <dt>Adresse</dt><dd><code>${esc(API_URL)}</code></dd>`;
+    }
+  }
+  body.querySelector('[data-action="recheck"]').addEventListener('click', checkServer);
+  checkServer();
+
+  admin.overview().then(
+    ({ users }) => {
+      const count = (fn) => users.filter(fn).length;
+      body.querySelector('.account-facts').innerHTML = `
+        <dt>Konten</dt><dd>${users.length}</dd>
+        <dt>Im Team</dt><dd>${count((u) => u.verified && u.approved !== false)}</dd>
+        <dt>Teamleitung</dt><dd>${esc(users.filter((u) => u.role === 'lead').map((u) => displayName(u)).join(', ') || 'noch niemand – im Reiter „Team“ bestimmen')}</dd>
+        <dt>Warten auf Freischaltung</dt><dd>${pendingApprovals(users).length}</dd>
+        <dt>E-Mail nicht bestätigt</dt><dd>${count((u) => !u.verified)}</dd>`;
+    },
+    (err) => {
+      body.querySelector('.account-facts').innerHTML = `<dt>Konten</dt><dd>${esc(errorMessage(err))}</dd>`;
+    },
+  );
+
+  const deviceFacts = body.querySelector('.device-facts');
+  async function showDevice() {
+    const { online } = syncStatus();
+    const pending = pendingChanges();
+    const files = await localFilesUsage().catch(() => ({ count: 0, bytes: 0 }));
+    deviceFacts.innerHTML = `
+      <dt>App</dt><dd>Version ${esc(__APP_VERSION__)} · ${esc(platform.label)}</dd>
+      <dt>Verbindung</dt><dd>${online ? '✅ online' : '📴 offline'}</dd>
+      <dt>Wartende Änderungen</dt><dd>${pending ? `${pending} – werden hochgeladen, sobald der Server erreichbar ist` : 'keine'}</dd>
+      <dt>Dateien auf diesem Gerät</dt><dd>${files.count} (${esc(formatSize(files.bytes))})</dd>
+      <dt>Geräte-Kennung</dt><dd><code>${esc(deviceId())}</code></dd>`;
+  }
+  showDevice();
+
+  body.querySelector('[data-action="sync"]').addEventListener('click', async (event) => {
+    await withBusy(event.currentTarget, 'Synchronisiere…', async () => {
+      await flush().catch(() => {});
+      await Promise.all([orders.refresh?.(), orderTasks.refresh?.()].filter(Boolean)).catch(() => {});
+      await showDevice();
+      toast(pendingChanges() ? 'Noch nicht alles hochgeladen – der Server ist gerade nicht erreichbar.' : 'Alles synchronisiert.', pendingChanges() ? 'info' : 'success');
+    });
+  });
+
+  body.querySelector('[data-action="reload-data"]').addEventListener('click', () => {
+    if (pendingChanges()) {
+      toast('Erst müssen die wartenden Änderungen hochgeladen sein – „Jetzt synchronisieren“ versuchen.', 'info');
+      return;
+    }
+    if (!window.confirm('Zwischengespeicherte Aufträge auf diesem Gerät wegwerfen und neu vom Server laden?')) return;
+    clearSyncData(currentUser().id);
+    location.reload();
+  });
 }

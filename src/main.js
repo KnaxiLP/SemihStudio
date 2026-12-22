@@ -1,5 +1,5 @@
 import './style.css';
-import { pb, currentUser, refreshAuth } from './api.js';
+import { pb, currentUser, refreshAuth, isTeamMember, canManageTeam } from './api.js';
 import { HAS_SERVER } from './config.js';
 import { PRIVATE_MODE } from './legal/operator.js';
 import { platform } from './platform.js';
@@ -17,7 +17,7 @@ import { renderAccount } from './views/account.js';
 import { renderAdmin } from './views/admin.js';
 import { renderLegalPage } from './views/legal.js';
 import { avatarHtml, loadAvatar } from './views/avatar.js';
-import { displayName } from './session.js';
+import { displayName, admin, pendingApprovals } from './session.js';
 import { startSync, onSyncStatus, onSyncRejected } from './sync.js';
 import { startUpdates } from './update.js';
 import { esc, toast, errorMessage } from './util.js';
@@ -71,29 +71,69 @@ function updateNav() {
 updateNav();
 pb?.authStore.onChange(updateNav);
 
-// Hauptmenü: am PC unter der Kopfzeile, am Handy als Leiste unten
+// Hauptmenü: am PC unter der Kopfzeile, am Handy als Leiste unten.
+// Admin und Teamleitung sehen zusätzlich die Verwaltung – mit Zähler, wenn jemand auf die Freischaltung wartet.
 const mainNav = app.querySelector('.main-nav');
+let pendingCount = 0;
 function updateMainNav() {
   const user = currentUser();
-  mainNav.hidden = !user?.verified;
+  mainNav.hidden = !isTeamMember(user);
   document.body.classList.toggle('has-main-nav', !mainNav.hidden);
   if (mainNav.hidden) return;
+  const badge = pendingCount
+    ? ` <span class="nav-badge" title="${pendingCount} warten auf Freischaltung">${pendingCount}</span>`
+    : '';
   const items = [
     { path: '/', icon: '📋', label: 'Aufträge', match: (p) => p === '/' || p.startsWith('/auftrag') },
-    user.is_admin && { path: '/admin', icon: '📊', label: 'Admin', match: (p) => p.startsWith('/admin') },
+    canManageTeam(user) && {
+      path: '/admin',
+      icon: '📊',
+      label: user.is_admin ? 'Admin' : 'Teamleitung',
+      extra: badge,
+      match: (p) => p.startsWith('/admin'),
+    },
     { path: '/konto', icon: '👤', label: 'Konto', match: (p) => p === '/konto' },
   ].filter(Boolean);
   const path = currentPath();
   mainNav.innerHTML = items
     .map(
       (item) =>
-        `<a href="#${item.path}"${item.match(path) ? ' aria-current="page"' : ''}><span aria-hidden="true">${item.icon}</span> ${item.label}</a>`,
+        `<a href="#${item.path}"${item.match(path) ? ' aria-current="page"' : ''}><span aria-hidden="true">${item.icon}</span> ${item.label}${item.extra || ''}</a>`,
     )
     .join('');
 }
 updateMainNav();
 pb?.authStore.onChange(updateMainNav);
 window.addEventListener('hashchange', updateMainNav);
+
+/** Zähler „wartet auf Freischaltung“ neu laden (Admin/Teamleitung). Die Verwaltung meldet Änderungen selbst. */
+function updatePendingCount() {
+  if (!canManageTeam()) return;
+  admin
+    .overview()
+    .then(({ users }) => {
+      pendingCount = pendingApprovals(users).length;
+      updateMainNav();
+    })
+    .catch(() => {});
+}
+window.addEventListener('semih:pending', (event) => {
+  pendingCount = event.detail;
+  updateMainNav();
+});
+// Nach dem Anmelden (oder wenn jemand Teamleitung wird) den Zähler einmal laden
+let pendingFor = '';
+function watchManager() {
+  const user = currentUser();
+  const key = canManageTeam(user) ? user.id : '';
+  if (key === pendingFor) return;
+  pendingFor = key;
+  pendingCount = 0;
+  updateMainNav();
+  if (key) updatePendingCount();
+}
+watchManager();
+pb?.authStore.onChange(watchManager);
 
 // Offline-Anzeige oben: „Offline · 2 Änderungen warten“ bzw. „Synchronisiere…“
 const syncBadge = app.querySelector('.sync-status');
@@ -143,15 +183,22 @@ if (platform.id === 'web' && 'serviceWorker' in navigator && window.isSecureCont
   navigator.serviceWorker.register(`./sw.js?v=${__APP_VERSION__}`).catch(() => {});
 }
 
-// Anmeldung im Hintergrund auffrischen (z. B. „E-Mail bestätigt“ auf einem anderen Gerät).
-// Die App wartet nicht darauf – sie startet auch, wenn der Server gerade nicht erreichbar ist.
-if (currentUser()) {
-  const snapshot = () => {
-    const u = currentUser();
-    return JSON.stringify([u?.id, u?.verified, u?.terms_version]);
-  };
+// Anmeldung im Hintergrund auffrischen (z. B. „E-Mail bestätigt“ auf einem anderen Gerät, „freigeschaltet“,
+// neue Rolle). Die App wartet nicht darauf – sie startet auch, wenn der Server gerade nicht erreichbar ist.
+// Wer noch auf etwas wartet (Bestätigung, Freischaltung), bekommt den neuen Stand auch beim Zurückkehren in die App.
+const snapshot = () => {
+  const u = currentUser();
+  return JSON.stringify([u?.id, u?.verified, u?.approved, u?.role, u?.is_admin, u?.terms_version]);
+};
+function refreshAccount() {
+  if (!currentUser()) return;
   const before = snapshot();
   refreshAuth().then(() => {
     if (snapshot() !== before) refresh();
+    updatePendingCount();
   });
 }
+refreshAccount();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && (!isTeamMember() || canManageTeam())) refreshAccount();
+});

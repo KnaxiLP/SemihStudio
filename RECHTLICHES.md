@@ -90,6 +90,7 @@ die Rollen auch in der Datenschutzerklärung beschrieben:
 | Geld | bekommst nichts für die App → kein Gewerbe, kein Impressum | verdient er mit seinen Projekten regelmäßig Geld, braucht er ein Gewerbe bzw. muss sich beim Finanzamt melden – **seine** Sache |
 | Kunden informieren (Art. 13 DSGVO) | – | er, z. B. mit einem kurzen Datenschutzhinweis im Angebot oder in der Auftragsbestätigung |
 | Rechnungen und Belege aufbewahren | – | er, getrennt von der App (mehrere Jahre, das Steuerrecht schreibt es vor) – die App ist keine Buchhaltung |
+| Rolle in der App | **Admin**: Technik, alles, auch Konten löschen und die Teamleitung bestimmen | **Teamleitung** (gibst du ihm unter Admin → Team): schaltet neue Konten frei, nimmt Leute aus dem Team, lädt ein, sieht die Übersicht |
 
 **Was du tun solltest:**
 
@@ -102,8 +103,9 @@ die Rollen auch in der Datenschutzerklärung beschrieben:
   kurzen **AV-Vertrag** (Art. 28 DSGVO). Kostenlose Muster gibt es z. B. vom Branchenverband Bitkom oder der
   GDD (Suchbegriff „Mustervertrag Auftragsverarbeitung“). Das schützt vor allem **dich**: Fragt ein Kunde nach
   seinen Daten oder geht etwas schief, ist klar, wer wofür geradesteht.
-- Nur Leute einladen, denen dein Kumpel seine Kundendaten anvertraut – **alle im Team sehen alles**
-  (Kunden, Kontaktdaten, Preise). Wer nicht mehr dabei ist: im Admin-Panel unter „Team“ löschen.
+- Neue Konten sehen erst etwas, wenn die **Teamleitung** (oder du) sie freischaltet – also nur Leute
+  freischalten, denen dein Kumpel seine Kundendaten anvertraut. **Alle im Team sehen alles** (Kunden,
+  Kontaktdaten, Preise). Wer nicht mehr dabei ist: in der Verwaltung unter „Team“ aus dem Team nehmen oder löschen.
 - Nur eintragen, was für den Auftrag nötig ist, und erledigte Aufträge irgendwann löschen.
 
 **Wann sich die Lage ändert:** Bekommst **du** Geld für die App (auch monatlich „für den Server“), oder soll

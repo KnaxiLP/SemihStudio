@@ -83,6 +83,7 @@ export function datenschutzHtml() {
     <ul>
       ${PRIVATE_MODE ? '<li>SemihStudio ist ein <strong>privates, kostenloses Projekt</strong>: Der Betreiber stellt die App einem Freund und dessen Team zur Verfügung, damit sie gemeinsam ihre Aufträge verwalten können. Konten gibt es nur auf persönliche Einladung.</li>' : ''}
       <li>Mit SemihStudio verwaltet ein <strong>Team</strong> gemeinsam Aufträge. Alle Konten im Team sehen alle Aufträge – einschließlich der Angaben zu Kunden und Preisen.</li>
+      <li>Neue Konten schaltet die <strong>Teamleitung</strong> frei. Dafür sehen sie und der Betreiber die Liste der Konten mit E-Mail-Adressen.</li>
       <li>Wir speichern deine E-Mail-Adresse und die Aufträge auf unserem Server, damit das Team sie auf allen Geräten hat. <strong>Angehängte Dateien und Fotos werden nicht hochgeladen</strong> – sie bleiben auf deinem Gerät.</li>
       <li>Wir verwenden <strong>keine Werbung, kein Tracking, keine Analyse-Tools und keine Cookies</strong>. Wir verkaufen keine Daten.</li>
       <li>Du kannst deine Daten jederzeit in der App <strong>herunterladen</strong> und dein Konto <strong>selbst löschen</strong>.</li>
@@ -118,7 +119,7 @@ export function datenschutzHtml() {
     <ul>
       <li>deine E-Mail-Adresse,</li>
       <li>dein Passwort – nur verschlüsselt (als sogenannter Hash), wir können es nicht im Klartext lesen,</li>
-      <li>ob deine E-Mail-Adresse bestätigt ist,</li>
+      <li>ob deine E-Mail-Adresse bestätigt ist, ob du im Team freigeschaltet bist und ob du zur Teamleitung gehörst,</li>
       <li>Zeitpunkt der Registrierung und letzten Änderung,</li>
       <li>deine Bestätigung, mindestens 16 Jahre alt zu sein, sowie Zeitpunkt und Version deiner Zustimmung zu den Nutzungsbedingungen (als Nachweis),</li>
       <li><strong>freiwillig</strong> einen Anzeigenamen und ein Profilbild, wenn du sie unter „Konto“ einträgst.
@@ -128,15 +129,20 @@ export function datenschutzHtml() {
     <p>
       <strong>Was das Team von dir sieht:</strong> deinen Anzeigenamen – oder, wenn du keinen festlegst, den Teil
       deiner E-Mail-Adresse vor dem @ – damit klar ist, wer einen Auftrag angelegt hat, wer zuständig ist und auf
-      wessen Gerät eine Datei liegt. Deine E-Mail-Adresse und dein Profilbild sehen die anderen nicht.
+      wessen Gerät eine Datei liegt, außerdem ob du zur Teamleitung gehörst. Deine E-Mail-Adresse und dein Profilbild sehen die anderen nicht.
     </p>
     ${PRIVATE_MODE ? '<p>Den Einladungscode prüfen wir nur bei der Registrierung; er wird nicht in deinem Konto gespeichert.</p>' : ''}
     <p>
-      <strong>Kontenübersicht für Admins:</strong> Der Betreiber sieht in der App eine Liste aller Konten mit
-      E-Mail-Adresse, Anzeigename, Registrierungsdatum und ob die Adresse bestätigt ist – damit er prüfen kann,
-      dass nur Eingeladene ein Konto haben, und Missbrauch beenden kann (Art. 6 Abs. 1 lit. f DSGVO). Profilbilder
-      sind dort nicht zu sehen. Außerdem sieht er eine Übersicht über alle Aufträge (Anzahl, Fälligkeiten,
-      Beträge, wer wie viele offene Aufträge hat) und kann sie als Tabelle herunterladen.
+      <strong>Verwaltung durch Teamleitung und Betreiber:</strong> Die Teamleitung (Personen aus dem Team, die der
+      Betreiber dafür bestimmt) und der Betreiber sehen in der App eine Liste aller Konten mit E-Mail-Adresse,
+      Anzeigename, Registrierungsdatum, ob die Adresse bestätigt und das Konto freigeschaltet ist und wer zur
+      Teamleitung gehört. Profilbilder sind dort nicht zu sehen. Das dient dazu, neue Konten freizuschalten, nur
+      Eingeladene im Team zu haben und Missbrauch zu beenden (Art. 6 Abs. 1 lit. f DSGVO). Die Teamleitung kann
+      Konten freischalten, Anmeldungen ablehnen (das Konto wird dann gelöscht), Personen aus dem Team nehmen und den
+      Einladungscode erneuern. Der Betreiber kann außerdem Konten löschen, die Teamleitung bestimmen und – etwa wenn
+      eine E-Mail nicht angekommen ist – eine Bestätigungs-E-Mail oder einen Link zum Ändern des Passworts an deine
+      Adresse schicken lassen. Beide sehen eine Übersicht über alle Aufträge (Anzahl, Fälligkeiten, Beträge, wer
+      wie viele offene Aufträge hat) und können sie als Tabelle herunterladen.
     </p>
     <p>
       Zweck ist die Bereitstellung deines Kontos und der gemeinsamen Arbeit im Team. Rechtsgrundlage ist die
@@ -148,7 +154,7 @@ export function datenschutzHtml() {
       Aufträge mit allem, was dazugehört – Titel, Beschreibung, Status, Fälligkeit, Kunde und Kontakt, Preis und
       ob bezahlt ist, zuständige Person, Checkliste und Datei-Einträge – speichern wir auf unserem Server. Sie sind
       für das <strong>ganze Team</strong> sichtbar und können von allen bearbeitet werden; Team sind alle Konten mit
-      bestätigter E-Mail-Adresse. Bei jedem Auftrag, jedem Checklisten-Punkt und jedem Datei-Eintrag wird
+      bestätigter E-Mail-Adresse, die von der Teamleitung oder dem Betreiber freigeschaltet wurden. Bei jedem Auftrag, jedem Checklisten-Punkt und jedem Datei-Eintrag wird
       gespeichert, wer ihn angelegt hat. Zweck ist die gemeinsame Verwaltung der Aufträge (Art. 6 Abs. 1 lit. b DSGVO).
     </p>
     <p>
@@ -171,8 +177,8 @@ export function datenschutzHtml() {
     </p>
     <p>
       Die Übertragung ist verschlüsselt; auf dem Server liegen die Inhalte jedoch nicht Ende-zu-Ende-verschlüsselt.
-      Der Betreiber hat als Administrator technisch Zugriff auf alle Daten auf dem Server und sieht im Admin-Panel
-      die Übersicht über alle Aufträge (siehe Abschnitt 5). Darüber hinaus sieht er sich Inhalte nur an, wenn das
+      Der Betreiber hat als Administrator technisch Zugriff auf alle Daten auf dem Server und sieht – wie die
+      Teamleitung – die Übersicht über alle Aufträge (siehe Abschnitt 5). Darüber hinaus sieht er sich Inhalte nur an, wenn das
       zur Behebung technischer Störungen, zur Prüfung einer Meldung über rechtswidrige Inhalte oder aufgrund einer
       gesetzlichen Pflicht erforderlich ist.
     </p>
@@ -182,7 +188,9 @@ export function datenschutzHtml() {
       Wir senden dir E-Mails nur, wenn sie für dein Konto nötig sind: zur Bestätigung deiner E-Mail-Adresse,
       wenn du ein neues Passwort anforderst, als Sicherheitswarnung bei einer Anmeldung von einem neuen
       Gerät und wenn du deine E-Mail-Adresse änderst (Bestätigungslink an die neue Adresse, kurze Info an die
-      alte, falls jemand anderes die Änderung vorgenommen hat). Keine Werbung, kein Newsletter. Für den Versand nutzen wir als Auftragsverarbeiter:
+      alte, falls jemand anderes die Änderung vorgenommen hat) sowie wenn du im Team freigeschaltet wurdest. Die
+      Teamleitung und der Betreiber bekommen eine E-Mail, wenn ein neues Konto auf die Freischaltung wartet – mit
+      Anzeigenamen (oder dem Teil der E-Mail-Adresse vor dem @) und E-Mail-Adresse des neuen Kontos. Keine Werbung, kein Newsletter. Für den Versand nutzen wir als Auftragsverarbeiter:
       ${esc(PROCESSORS.email)}. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO bzw. für die Sicherheitswarnung
       lit. f (Schutz deines Kontos).
     </p>
@@ -230,7 +238,8 @@ export function datenschutzHtml() {
     <h3>11. Wie lange speichern wir deine Daten?</h3>
     <ul>
       <li>Konto: bis du dein Konto löschst. Die Löschung erfolgt sofort in unserer Datenbank.</li>
-      <li>Aufträge (mit Kundendaten und Checkliste): bis sie jemand aus dem Team oder der Betreiber löscht.</li>
+      <li>Aufträge (mit Kundendaten und Checkliste): bis sie gelöscht werden – von der Person, die sie angelegt hat, der Teamleitung oder dem Betreiber.</li>
+      <li>Freischaltung und Teamleitung: solange dein Konto besteht bzw. bis sie geändert werden.</li>
       <li>Datei-Einträge: bis die Datei aus dem Auftrag entfernt, der Auftrag gelöscht oder dein Konto gelöscht wird.</li>
       <li>Anzeigename und Profilbild: bis du sie entfernst oder dein Konto löschst.</li>
       <li>Sicherungskopien (Backups): werden täglich erstellt und nach spätestens 7 Tagen überschrieben.</li>
@@ -295,7 +304,7 @@ export function nutzungsbedingungenHtml() {
 
     <h3>§ 2 Leistungen</h3>
     <p>
-      (1) Die App ist kostenlos. Mit einem Konto gehörst du zum Team: Ihr verwaltet gemeinsam Aufträge, die wir auf
+      (1) Die App ist kostenlos. Mit einem freigeschalteten Konto gehörst du zum Team: Ihr verwaltet gemeinsam Aufträge, die wir auf
       unserem Server speichern und zwischen allen Geräten synchronisieren. Angehängte Dateien bleiben auf dem Gerät,
       auf dem sie angehängt wurden.
     </p>
@@ -323,7 +332,12 @@ export function nutzungsbedingungenHtml() {
       (3) Ein Konto kann nur mit einem Einladungscode erstellt werden, den wir persönlich weitergeben.
       Gib den Code nicht an Dritte weiter und veröffentliche ihn nicht.
     </p>` : ''}
-    <p>(${PRIVATE_MODE ? 4 : 3}) Ein Anspruch auf Registrierung besteht nicht.</p>
+    <p>
+      (${PRIVATE_MODE ? 4 : 3}) Nach der Bestätigung deiner E-Mail-Adresse schaltet dich die Teamleitung (vom Betreiber
+      dafür bestimmte Personen aus dem Team) oder der Betreiber für das Team frei. Erst dann siehst du die Aufträge.
+      Die Teamleitung oder der Betreiber kann dich auch wieder aus dem Team nehmen; dein Konto bleibt dann bestehen.
+    </p>
+    <p>(${PRIVATE_MODE ? 5 : 4}) Ein Anspruch auf Registrierung oder Freischaltung besteht nicht.</p>
 
     <h3>§ 4 Was nicht erlaubt ist</h3>
     <p>Bei der Nutzung der App darfst du insbesondere nicht:</p>
@@ -341,7 +355,7 @@ export function nutzungsbedingungenHtml() {
     </p>
     <p>
       (2) Aufträge sind für alle im Team sichtbar und können von allen bearbeitet werden. Löschen kann einen
-      Auftrag, wer ihn angelegt hat, und der Betreiber. Aufträge gehören dem Team: Löschst du dein Konto, bleiben
+      Auftrag, wer ihn angelegt hat, die Teamleitung und der Betreiber. Aufträge gehören dem Team: Löschst du dein Konto, bleiben
       sie erhalten.
     </p>
     <p>

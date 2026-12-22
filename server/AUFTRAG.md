@@ -150,6 +150,25 @@ Danach hast du:
 Ein USB-Stick (ab ca. 5 €) lässt sich jederzeit nachrüsten: Stick einstecken und Claude sagen
 *„Richte W2 aus CLAUDE.md ein.“*
 
+## Auftrag 3 – Update „Teamleitung & Freischaltung“ (App 0.6.0)
+
+Mit 0.6.0 gibt es zwei Rollen: **du als Admin** (Technik, alles) und eine **Teamleitung**, die neue Konten
+freischaltet. Dafür braucht der Server ein Update. Dauer: etwa 5 Minuten.
+
+1. Per SSH verbinden (Schritt 1 oben)
+2. Neuen Stand holen und Claude starten: `cd ~/SemihStudio && git pull && cd server && claude`
+3. Diesen Text einfügen:
+
+```text
+Die CLAUDE.md wurde gerade per git pull aktualisiert. Bitte führe W1 aus CLAUDE.md aus (Server aktualisieren).
+Danach muss http://127.0.0.1:8090/api/semih/status "apiVersion":4 zeigen. Sag mir kurz, ob alles geklappt hat.
+Wie immer: andere Dienste nicht anfassen, keine Passwörter in den Chat.
+```
+
+Danach in der App: einmal den **neuen Nutzungsbedingungen zustimmen**. Dann unter **Admin → Team** bei deinem
+Kumpel auf **„Zur Teamleitung machen“** tippen (er muss dafür schon ein Konto haben und freigeschaltet sein).
+Alle, die schon ein bestätigtes Konto hatten, bleiben automatisch im Team.
+
 ## Wenn eine Alarm-E-Mail kommt
 
 Auf GitHub ist dann ein Issue „🚨 Server-Alarm: …“ offen. Darin steht, was los ist und was du prüfen kannst.

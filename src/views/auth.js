@@ -211,10 +211,16 @@ export async function renderConfirmVerification(outlet, { token }) {
 
   try {
     await pb.collection('users').confirmVerification(token);
-    await refreshAuth();
+    const me = await refreshAuth();
+    const inTeam = me?.verified && me.approved !== false;
     card.innerHTML = `
       <h2>E-Mail bestätigt ✅</h2>
-      <p>Dein Konto ist freigeschaltet. Du siehst jetzt die Aufträge deines Teams – auf allen deinen Geräten.</p>
+      ${
+        inTeam
+          ? '<p>Du bist im Team und siehst jetzt die Aufträge – auf allen deinen Geräten.</p>'
+          : `<p>Jetzt muss dich noch die <strong>Teamleitung freischalten</strong> – sie bekommt dazu automatisch eine
+               E-Mail. Sobald es so weit ist, bekommst du auch eine E-Mail und siehst die Aufträge deines Teams.</p>`
+      }
       <p class="muted small">Hast du die App auf einem anderen Gerät offen? Tippe dort auf „Ich habe bestätigt“.</p>
       <a class="btn primary" href="#/">${currentUser() ? 'Zur App' : 'Zur Anmeldung'}</a>`;
   } catch (err) {

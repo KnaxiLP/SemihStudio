@@ -2,7 +2,7 @@
 //
 // Alle Konten mit bestätigter E-Mail-Adresse bilden das Team und sehen alle Aufträge.
 // Server-Seite: server/pb_migrations/1797984000_semihstudio_auftraege.js
-import { pb, currentUser } from './api.js';
+import { pb, currentUser, canManageTeam } from './api.js';
 import { syncedCollection, newId } from './sync.js';
 import { platform } from './platform.js';
 
@@ -177,6 +177,6 @@ export function formatSize(bytes) {
 }
 
 // ---------------------------------------------------------------- Rechte (nur für die Anzeige – der Server prüft selbst)
-const isAdmin = () => !!currentUser()?.is_admin;
-export const canDeleteOrder = (order) => isAdmin() || order.created_by === currentUser()?.id;
-export const canRemoveFile = (file) => isAdmin() || file.created_by === currentUser()?.id;
+// Löschen darf, wer etwas angelegt hat – sowie Teamleitung und Admin
+export const canDeleteOrder = (order) => canManageTeam() || order.created_by === currentUser()?.id;
+export const canRemoveFile = (file) => canManageTeam() || file.created_by === currentUser()?.id;

@@ -10,11 +10,15 @@
 // 3. Datenexport (DSGVO Art. 15 + 20): GET /api/semih/export liefert alle eigenen Daten als JSON.
 // 4. Status für die Überwachung: GET /api/semih/status (läuft der Server, gibt es frische Backups?).
 // 5. Konto: „Admin?“-Kennzeichen, auf allen Geräten abmelden, Hinweis an die alte Adresse bei E-Mail-Änderung.
-// 6. Admin-Bereich in der App: Einladungscode anzeigen/erneuern, Konten ansehen/löschen.
+// 6. Verwaltung in der App – zwei Rollen:
+//    - Admin (der Betreiber, macht die Technik): darf alles, auch Konten löschen und die Teamleitung bestimmen.
+//    - Teamleitung (users.role = "lead"): schaltet neue Konten frei, nimmt Leute aus dem Team, lädt ein.
+//    Neue Konten müssen nach der E-Mail-Bestätigung freigeschaltet werden (users.approved); die Teamleitung
+//    bekommt dazu eine E-Mail.
 // 7. Team für die Aufträge: GET /api/semih/team liefert die Mitglieder (nur ID + Anzeigename).
-//    Die Aufträge selbst liegen in orders / order_tasks / order_files (Regeln in der Migration).
+//    Die Aufträge selbst liegen in orders / order_tasks / order_files (Regeln in den Migrationen).
 //
-// Hilfsfunktionen (Einladungscode, Admin-Prüfung) stehen in semih_lib.js.
+// Hilfsfunktionen (Einladungscode, Rollen, E-Mails) stehen in semih_lib.js.
 
 // ---------------------------------------------------------------- 0. Admin nur lokal
 // Anfragen über den Cloudflare Tunnel tragen immer den Header CF-Connecting-IP (von Cloudflare gesetzt,
@@ -69,6 +73,10 @@ onRecordCreateRequest((e) => {
     }
 
     e.record.set("terms_accepted_at", new DateTime());
+
+    // Freischaltung und Rolle vergibt nur die Teamleitung bzw. der Admin
+    e.record.set("approved", false);
+    e.record.set("role", "");
   }
 
   e.next();
@@ -83,6 +91,10 @@ onRecordUpdateRequest((e) => {
     // Alter und Zustimmungszeitpunkt bleiben so, wie sie bei der Registrierung gespeichert wurden
     e.record.set("age_confirmed", original.getBool("age_confirmed"));
     e.record.set("terms_accepted_at", original.get("terms_accepted_at"));
+
+    // Freischaltung und Rolle kann man nicht selbst ändern (nur über die Verwaltung, siehe 6.)
+    e.record.set("approved", original.getBool("approved"));
+    e.record.set("role", original.getString("role"));
 
     // Neue Version der Bedingungen akzeptieren (z. B. nach einer Änderung) -> neuer Zeitpunkt
     const newVersion = e.record.getString("terms_version");
@@ -132,6 +144,8 @@ routerAdd(
         name: user.getString("name"),
         profilbild: user.getString("avatar"),
         email_bestaetigt: user.verified(),
+        im_team_freigeschaltet: user.getBool("approved"),
+        rolle: user.getString("role") === "lead" ? "Teamleitung" : "Mitglied",
         erstellt: user.getString("created"),
         geaendert: user.getString("updated"),
         alter_16_bestaetigt: user.getBool("age_confirmed"),
@@ -234,12 +248,14 @@ routerAdd("GET", "/api/semih/status", (e) => {
   // apiVersion: Welche Funktionen dieser Server kann (die App blendet Neues aus, solange der Server älter ist).
   //   2 = Konto-Funktionen (E-Mail ändern, überall abmelden, Admin-Bereich)
   //   3 = Aufträge im Team
-  return e.json(200, { status: "ok", apiVersion: 3, backupOk, backupCopyOk });
+  //   4 = Teamleitung + Freischaltung neuer Konten
+  return e.json(200, { status: "ok", apiVersion: 4, backupOk, backupCopyOk });
 });
 
 // ---------------------------------------------------------------- 5. Konto
 // Die App erfährt bei jeder Anmeldung, ob das Konto Admin-Rechte hat (nur für die Anzeige –
-// die Admin-Schnittstellen prüfen das bei jeder Anfrage selbst).
+// die Admin-Schnittstellen prüfen das bei jeder Anfrage selbst). Rolle und Freischaltung stehen
+// direkt im Konto (role, approved).
 onRecordEnrich((e) => {
   const auth = e.requestInfo?.auth;
   if (auth && auth.collection().name === "users" && auth.id === e.record.id) {
@@ -297,8 +313,42 @@ onRecordConfirmEmailChangeRequest((e) => {
   }
 }, "users");
 
-// ---------------------------------------------------------------- 6. Admin-Bereich in der App
+// ---------------------------------------------------------------- 6. Verwaltung (Admin + Teamleitung)
 // Admin = bestätigtes Konto mit derselben E-Mail-Adresse wie ein Admin-Konto des Servers (semih_lib.js).
+// Teamleitung = freigeschaltetes Konto mit role = "lead" (vergibt der Admin).
+
+// E-Mail bestätigt -> Teamleitung + Admin bekommen Bescheid, dass jemand auf die Freischaltung wartet.
+// Admins (Betreiber) werden direkt freigeschaltet.
+onRecordConfirmVerificationRequest((e) => {
+  e.next();
+  const lib = require(`${__hooks}/semih_lib.js`);
+  try {
+    const user = $app.findRecordById("users", e.record.id);
+    if (!user.verified() || user.getBool("approved")) return;
+
+    if (lib.isAppAdmin(user)) {
+      user.set("approved", true);
+      $app.save(user);
+      return;
+    }
+
+    const who = `<strong>${lib.escHtml(lib.teamName(user))}</strong> (${lib.escHtml(user.email())})`;
+    for (const manager of lib.teamManagers()) {
+      lib.sendMail(
+        manager.email(),
+        "Neues Konto wartet auf Freischaltung",
+        [
+          `${who} hat sich registriert und die E-Mail-Adresse bestätigt.`,
+          "Kennst du die Person? Dann schalte sie in der App frei – erst dann sieht sie die Aufträge. " +
+            "Kennst du sie nicht, lehne das Konto ab und erzeuge unter „Einladen“ einen neuen Code.",
+        ],
+        { path: "/#/admin?tab=team", label: "Zur Freischaltung" },
+      );
+    }
+  } catch (err) {
+    $app.logger().warn("Freischaltung: Benachrichtigung fehlgeschlagen", "error", String(err));
+  }
+}, "users");
 
 // Übersicht: Einladungscode + alle Konten (nur das Nötigste, keine Inhalte)
 routerAdd(
@@ -306,7 +356,7 @@ routerAdd(
   "/api/semih/admin/overview",
   (e) => {
     const lib = require(`${__hooks}/semih_lib.js`);
-    lib.requireAppAdmin(e);
+    lib.requireTeamManager(e);
 
     const users = $app.findRecordsByFilter("users", "id != ''", "created", 0, 0);
     return e.json(200, {
@@ -316,6 +366,8 @@ routerAdd(
         email: u.email(),
         name: u.getString("name"),
         verified: u.verified(),
+        approved: u.getBool("approved"),
+        role: u.getString("role"),
         created: u.getString("created"),
         admin: lib.isAppAdmin(u),
       })),
@@ -330,44 +382,119 @@ routerAdd(
   "/api/semih/admin/invite-code",
   (e) => {
     const lib = require(`${__hooks}/semih_lib.js`);
-    lib.requireAppAdmin(e);
+    lib.requireTeamManager(e);
     const code = lib.setInviteCode(lib.generateCode());
-    $app.logger().info("Einladungscode erneuert", "admin", e.auth.id);
+    $app.logger().info("Einladungscode erneuert", "by", e.auth.id);
     return e.json(200, { inviteCode: code });
   },
   $apis.requireAuth("users"),
 );
 
-// Fremdes Konto löschen (z. B. wenn der Code in falsche Hände geraten ist). Eigene und Admin-Konten nicht.
+// Konto freischalten (nach der E-Mail-Bestätigung) -> gehört zum Team, sieht alle Aufträge
+routerAdd(
+  "POST",
+  "/api/semih/admin/users/{id}/approve",
+  (e) => {
+    const lib = require(`${__hooks}/semih_lib.js`);
+    lib.requireTeamManager(e);
+    const user = lib.findUserOr404(e.request.pathValue("id"));
+    if (!user.verified()) {
+      throw new BadRequestError("Die Person muss zuerst ihre E-Mail-Adresse bestätigen.");
+    }
+    if (!user.getBool("approved")) {
+      user.set("approved", true);
+      $app.save(user);
+      $app.logger().info("Konto freigeschaltet", "by", e.auth.id, "user", user.id);
+      lib.sendMail(
+        user.email(),
+        "Du bist freigeschaltet",
+        ["Du gehörst jetzt zum Team und siehst in der App alle Aufträge."],
+        { path: "/#/", label: "App öffnen" },
+      );
+    }
+    return e.json(200, { approved: true });
+  },
+  $apis.requireAuth("users"),
+);
+
+// Aus dem Team nehmen: Konto bleibt, sieht aber keine Aufträge mehr (bis zur erneuten Freischaltung)
+routerAdd(
+  "POST",
+  "/api/semih/admin/users/{id}/remove",
+  (e) => {
+    const lib = require(`${__hooks}/semih_lib.js`);
+    lib.requireTeamManager(e);
+    const user = lib.findUserOr404(e.request.pathValue("id"));
+    if (user.id === e.auth.id) {
+      throw new BadRequestError("Dich selbst kannst du nicht aus dem Team nehmen.");
+    }
+    if (lib.isAppAdmin(user)) {
+      throw new BadRequestError("Den Admin kann man nicht aus dem Team nehmen.");
+    }
+    if (user.getString("role") === "lead" && !lib.isAppAdmin(e.auth)) {
+      throw new ForbiddenError("Die Teamleitung kann nur der Admin ändern.");
+    }
+    user.set("approved", false);
+    user.set("role", "");
+    $app.save(user);
+    $app.logger().info("Aus dem Team genommen", "by", e.auth.id, "user", user.id);
+    return e.json(200, { approved: false });
+  },
+  $apis.requireAuth("users"),
+);
+
+// Teamleitung vergeben oder wegnehmen – nur der Admin
+routerAdd(
+  "POST",
+  "/api/semih/admin/users/{id}/role",
+  (e) => {
+    const lib = require(`${__hooks}/semih_lib.js`);
+    lib.requireAppAdmin(e);
+    const user = lib.findUserOr404(e.request.pathValue("id"));
+    const lead = e.requestInfo().body["lead"] === true;
+    if (lib.isAppAdmin(user)) {
+      throw new BadRequestError("Der Admin darf ohnehin alles – dafür braucht es keine Teamleitung.");
+    }
+    if (lead && !lib.isTeamMember(user)) {
+      throw new BadRequestError("Teamleitung kann nur werden, wer schon im Team freigeschaltet ist.");
+    }
+    user.set("role", lead ? "lead" : "");
+    $app.save(user);
+    $app.logger().info(lead ? "Teamleitung vergeben" : "Teamleitung entzogen", "by", e.auth.id, "user", user.id);
+    return e.json(200, { role: user.getString("role") });
+  },
+  $apis.requireAuth("users"),
+);
+
+// Konto löschen. Admin: alle außer sich selbst und anderen Admins. Teamleitung: nur Konten, die (noch)
+// nicht im Team sind – also Anmeldungen ablehnen.
 routerAdd(
   "DELETE",
   "/api/semih/admin/users/{id}",
   (e) => {
     const lib = require(`${__hooks}/semih_lib.js`);
-    lib.requireAppAdmin(e);
-
-    const id = e.request.pathValue("id");
-    let user;
-    try {
-      user = $app.findRecordById("users", id);
-    } catch (_) {
-      throw new NotFoundError("Dieses Konto gibt es nicht (mehr).");
-    }
+    lib.requireTeamManager(e);
+    const user = lib.findUserOr404(e.request.pathValue("id"));
     if (user.id === e.auth.id) {
       throw new BadRequestError("Dein eigenes Konto löschst du unter „Konto“.");
     }
     if (lib.isAppAdmin(user)) {
       throw new BadRequestError("Admin-Konten kann man hier nicht löschen.");
     }
+    if (!lib.isAppAdmin(e.auth) && user.getBool("approved")) {
+      throw new ForbiddenError(
+        "Konten im Team kann nur der Admin löschen. Du kannst die Person aus dem Team nehmen.",
+      );
+    }
     $app.delete(user); // Notizen, App-Daten und Dateieinträge werden mitgelöscht; Aufträge bleiben dem Team
-    $app.logger().info("Konto von Admin gelöscht", "admin", e.auth.id, "user", id);
+    $app.logger().info("Konto gelöscht", "by", e.auth.id, "user", user.id);
     return e.noContent(204);
   },
   $apis.requireAuth("users"),
 );
 
 // ---------------------------------------------------------------- 7. Team
-// Alle Konten mit bestätigter E-Mail-Adresse bilden das Team (Registrierung geht nur mit Einladung).
+// Alle bestätigten und freigeschalteten Konten bilden das Team (Registrierung geht nur mit Einladung).
 // Für Zuweisungen und „liegt auf dem Handy von …“ braucht die App nur ID und Anzeigenamen –
 // keine E-Mail-Adressen und keine Profilbilder anderer.
 routerAdd(
@@ -378,8 +505,13 @@ routerAdd(
     if (!e.auth.verified()) {
       throw new ForbiddenError("Bitte bestätige zuerst deine E-Mail-Adresse.");
     }
-    const users = $app.findRecordsByFilter("users", "verified = true", "created", 0, 0);
-    return e.json(200, { members: users.map((u) => ({ id: u.id, name: lib.teamName(u) })) });
+    if (!lib.isTeamMember(e.auth)) {
+      throw new ForbiddenError("Du bist noch nicht im Team freigeschaltet.");
+    }
+    const users = $app.findRecordsByFilter("users", "verified = true && approved = true", "created", 0, 0);
+    return e.json(200, {
+      members: users.map((u) => ({ id: u.id, name: lib.teamName(u), lead: u.getString("role") === "lead" })),
+    });
   },
   $apis.requireAuth("users"),
 );

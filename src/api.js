@@ -27,6 +27,24 @@ export function isCloudMode() {
   return currentUser()?.verified === true;
 }
 
+/**
+ * Gehört zum Team (sieht die Aufträge): E-Mail bestätigt UND von der Teamleitung freigeschaltet.
+ * Ältere Server kennen keine Freischaltung (Feld fehlt) – dort zählt nur die Bestätigung.
+ */
+export function isTeamMember(user = currentUser()) {
+  return user?.verified === true && user.approved !== false;
+}
+
+/** Teamleitung (nur die Anzeige – der Server prüft selbst). */
+export function isTeamLead(user = currentUser()) {
+  return isTeamMember(user) && user.role === 'lead';
+}
+
+/** Darf das Team verwalten: Admin oder Teamleitung. */
+export function canManageTeam(user = currentUser()) {
+  return !!user?.is_admin || isTeamLead(user);
+}
+
 /** Anmeldung beim Start auffrischen (neuer Token, aktueller Stand z. B. "E-Mail bestätigt"). */
 export async function refreshAuth() {
   if (!pb?.authStore.isValid) return null;
